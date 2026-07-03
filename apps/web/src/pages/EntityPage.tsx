@@ -6,6 +6,7 @@ import type { NavItem } from '../app/navigation';
 import type { ConversionActionConfig } from '../components/entity/actions';
 import { CloseProjectDialog } from '../components/entity/CloseProjectDialog';
 import { EntityDetailCard } from '../components/entity/EntityDetailCard';
+import { PipelineBoard } from '../components/entity/PipelineBoard';
 import { SelectProjectDialog } from '../components/entity/SelectProjectDialog';
 import { EntityFormPanel } from '../components/entity/EntityFormPanel';
 import { EntityTable } from '../components/entity/EntityTable';
@@ -79,6 +80,8 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [pendingConversion, setPendingConversion] = useState<ConversionActionConfig | null>(null);
   const [closingProject, setClosingProject] = useState(false);
   const [relatedRefresh, setRelatedRefresh] = useState(0);
+  const [clientFilter, setClientFilter] = useState('');
+  const [viewMode, setViewMode] = useState<'table' | 'pipeline'>('table');
 
   const relationKeys = useMemo(
     () =>
@@ -92,10 +95,16 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     [config]
   );
   const activeStatus = config.views.find((view) => view.label === activeView)?.status;
-  const filteredRecords = useMemo(
-    () => filterRecords(records, config, search, activeStatus),
-    [activeStatus, config, records, search]
-  );
+  const filteredRecords = useMemo(() => {
+    const base = filterRecords(records, config, search, activeStatus);
+
+    return clientFilter
+      ? base.filter((record) => String(record.cliente_id ?? '') === clientFilter)
+      : base;
+  }, [activeStatus, clientFilter, config, records, search]);
+  const clientFilterOptions = relationOptions.clients ?? [];
+  const showClientFilter = entity !== 'clients' && relationKeys.includes('clients');
+  const showPipelineToggle = entity === 'opportunities';
   const selectedRecord = useMemo(
     () =>
       records.find((record) => recordId(record, config) === selectedId) ??
@@ -401,6 +410,31 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     }
   }
 
+  async function handleStageChange(record: EntityRecord, stage: string) {
+    const id = recordId(record, config);
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      const updated = await updateEntityRecord(entity, id, { estado: stage });
+
+      setRecords((current) =>
+        current.map((candidate) => (recordId(candidate, config) === id ? updated : candidate))
+      );
+    } catch (stageError) {
+      setError(
+        stageError instanceof Error ? stageError.message : 'No se pudo actualizar la etapa.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function resolveClientLabel(clientId: string) {
+    return clientFilterOptions.find((option) => option.value === clientId)?.label ?? '';
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -505,6 +539,44 @@ export function EntityPage({ entity, route }: EntityPageProps) {
             value={search}
           />
         </label>
+        {showClientFilter ? (
+          <label className="entity-client-filter">
+            <span className="visually-hidden">Filtrar por cliente</span>
+            <select
+              onChange={(event) => setClientFilter(event.target.value)}
+              value={clientFilter}
+            >
+              <option value="">Todos los clientes</option>
+              {clientFilterOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {showPipelineToggle ? (
+          <div className="entity-view-toggle" role="group" aria-label="Modo de vista">
+            <button
+              aria-pressed={viewMode === 'table'}
+              className={viewMode === 'table' ? 'segment-tab segment-tab-active' : 'segment-tab'}
+              onClick={() => setViewMode('table')}
+              type="button"
+            >
+              Tabla
+            </button>
+            <button
+              aria-pressed={viewMode === 'pipeline'}
+              className={
+                viewMode === 'pipeline' ? 'segment-tab segment-tab-active' : 'segment-tab'
+              }
+              onClick={() => setViewMode('pipeline')}
+              type="button"
+            >
+              Pipeline
+            </button>
+          </div>
+        ) : null}
         <div className="entity-count">
           <strong>{filteredRecords.length}</strong>
           <span>{filteredRecords.length === 1 ? 'registro' : 'registros'}</span>
@@ -518,6 +590,24 @@ export function EntityPage({ entity, route }: EntityPageProps) {
         </div>
       ) : null}
 
+      {showPipelineToggle && viewMode === 'pipeline' ? (
+        <article className="panel entity-pipeline-panel">
+          {loading ? (
+            <div className="entity-empty">
+              <Loader2 aria-hidden="true" className="spin-icon" size={18} />
+              <span>Cargando datos</span>
+            </div>
+          ) : (
+            <PipelineBoard
+              onOpenRecord={(record) => selectRecord(record)}
+              onStageChange={(record, stage) => void handleStageChange(record, stage)}
+              records={filteredRecords}
+              resolveClientLabel={resolveClientLabel}
+              saving={saving}
+            />
+          )}
+        </article>
+      ) : (
       <div className={isFocusedRecord ? 'entity-layout entity-layout-focused' : 'entity-layout'}>
         <article className="panel entity-main-panel">
           <div className="panel-header">
@@ -613,6 +703,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
           )}
         </aside>
       </div>
+      )}
 
       {config.canArchive !== false ? (
         <ConfirmDialog

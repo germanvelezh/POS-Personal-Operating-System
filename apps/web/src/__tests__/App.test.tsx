@@ -595,12 +595,12 @@ describe('Startup OS Personal shell', () => {
     render(<App />);
 
     expect(await screen.findByText('Gestión del proyecto')).toBeInTheDocument();
-    expect(screen.getByText('Acme SAS')).toBeInTheDocument();
+    expect((await screen.findAllByText('Acme SAS')).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { name: /Tablero de tareas/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'En progreso' })).toBeInTheDocument();
-    expect(screen.getByText('Configurar tablero')).toBeInTheDocument();
+    expect(await screen.findByText('Configurar tablero')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bloqueada' })).toBeInTheDocument();
-    expect(screen.getByText('Recibir accesos')).toBeInTheDocument();
+    expect(await screen.findByText('Recibir accesos')).toBeInTheDocument();
   });
 
   it('lets projects select an active or prospect client instead of typing a client ID', async () => {
@@ -1902,5 +1902,72 @@ describe('Startup OS Personal shell', () => {
       proyecto_id: 'PRO-1',
       titulo: 'Entrega fase 1'
     });
+  });
+
+  it('shows the opportunity pipeline and moves a card between stages', async () => {
+    const user = userEvent.setup();
+    let stagePatch: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', nombre: 'Acme SAS', estado: 'activo' }],
+      opportunities: [
+        {
+          oportunidad_id: 'OPP-1',
+          titulo: 'Licencias FinData',
+          estado: 'nueva',
+          cliente_id: 'CLI-1',
+          valor_estimado: 45000
+        },
+        {
+          oportunidad_id: 'OPP-2',
+          titulo: 'Soporte NovaTech',
+          estado: 'negociacion',
+          cliente_id: 'CLI-1',
+          valor_estimado: 18000
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/opportunities/OPP-1' && init?.method === 'PUT') {
+        stagePatch = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'opportunities',
+            record: {
+              oportunidad_id: 'OPP-1',
+              titulo: 'Licencias FinData',
+              estado: 'calificada',
+              cliente_id: 'CLI-1',
+              valor_estimado: 45000
+            }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/opportunities');
+
+    render(<App />);
+
+    const viewToggle = await screen.findByRole('group', { name: /Modo de vista/i });
+
+    await user.click(within(viewToggle).getByRole('button', { name: /^Pipeline$/i }));
+
+    expect(await screen.findByText('Licencias FinData')).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: /Etapa Negociacion/i })).toBeInTheDocument();
+
+    const newColumn = screen.getByRole('listitem', { name: /Etapa Nueva/i });
+
+    await user.selectOptions(
+      within(newColumn).getByRole('combobox'),
+      within(newColumn).getByRole('option', { name: 'Calificada' })
+    );
+
+    expect(stagePatch).toMatchObject({ estado: 'calificada' });
   });
 });

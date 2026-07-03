@@ -1,15 +1,27 @@
-import { ExternalLink } from 'lucide-react';
-import { KeyboardEvent } from 'react';
+import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
+import { KeyboardEvent, useMemo, useState } from 'react';
 
 import {
   formatCellValue,
   getStatusTone,
   humanize,
   recordId,
+  type ColumnConfig,
   type EntityPageConfig
 } from '../../entities/meta';
 import type { EntityRecord } from '../../services/entities';
 import { Badge } from '../ui/Badge';
+
+function compareRecords(a: EntityRecord, b: EntityRecord, column: ColumnConfig) {
+  const left = a[column.field];
+  const right = b[column.field];
+
+  if (column.type === 'number' || column.type === 'currency') {
+    return (Number(left) || 0) - (Number(right) || 0);
+  }
+
+  return String(left ?? '').localeCompare(String(right ?? ''), 'es', { sensitivity: 'base' });
+}
 
 export function EntityTable({
   config,
@@ -26,6 +38,36 @@ export function EntityTable({
   onSelectRecord: (record: EntityRecord) => void;
   records: EntityRecord[];
 }) {
+  const [sortField, setSortField] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const sortedRecords = useMemo(() => {
+    if (!sortField) {
+      return records;
+    }
+
+    const column = config.columns.find((candidate) => candidate.field === sortField);
+
+    if (!column) {
+      return records;
+    }
+
+    const factor = sortDirection === 'asc' ? 1 : -1;
+
+    return [...records].sort((a, b) => compareRecords(a, b, column) * factor);
+  }, [config, records, sortDirection, sortField]);
+
+  function toggleSort(field: string) {
+    if (sortField === field) {
+      setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+
+      return;
+    }
+
+    setSortField(field);
+    setSortDirection('asc');
+  }
+
   return (
     <div className="data-table entity-table">
       <div
@@ -33,10 +75,34 @@ export function EntityTable({
         style={{ gridTemplateColumns: entityColumns }}
       >
         {config.columns.map((column) => (
-          <span key={column.field}>{column.label}</span>
+          <span
+            aria-sort={
+              sortField === column.field
+                ? sortDirection === 'asc'
+                  ? 'ascending'
+                  : 'descending'
+                : undefined
+            }
+            key={column.field}
+          >
+            <button
+              className="entity-sort-button"
+              onClick={() => toggleSort(column.field)}
+              type="button"
+            >
+              {column.label}
+              {sortField === column.field ? (
+                sortDirection === 'asc' ? (
+                  <ArrowUp aria-hidden="true" size={12} />
+                ) : (
+                  <ArrowDown aria-hidden="true" size={12} />
+                )
+              ) : null}
+            </button>
+          </span>
         ))}
       </div>
-      {records.map((record) => {
+      {sortedRecords.map((record) => {
         const id = recordId(record, config);
 
         return (

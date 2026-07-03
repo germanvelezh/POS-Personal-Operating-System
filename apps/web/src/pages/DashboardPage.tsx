@@ -15,6 +15,8 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { runWorkspaceAction } from '../services/workspace';
+
 import { Badge, type BadgeTone } from '../components/ui/Badge';
 import { MetricCard } from '../components/ui/MetricCard';
 import {
@@ -88,6 +90,8 @@ function EmptyRows({ label }: { label: string }) {
 export function DashboardPage() {
   const navigate = useNavigate();
   const [dashboard, setDashboard] = useState<DashboardPayload>(emptyDashboard);
+  const [reportPending, setReportPending] = useState(false);
+  const [reportUrl, setReportUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -126,10 +130,10 @@ export function DashboardPage() {
   const metrics = useMemo(
     () => [
       {
-        detail: `${dashboard.metrics.tasksThisWeek} esta semana`,
+        detail: `${dashboard.metrics.overdueTasks} vencidas · ${dashboard.metrics.tasksThisWeek} esta semana`,
         icon: TriangleAlert,
         label: 'Tareas críticas',
-        tone: metricTone(dashboard.metrics.criticalTasks, true),
+        tone: metricTone(dashboard.metrics.criticalTasks + dashboard.metrics.overdueTasks, true),
         trend: dashboard.metrics.criticalTasks > 0 ? ('down' as const) : ('flat' as const),
         value: String(dashboard.metrics.criticalTasks)
       },
@@ -169,6 +173,47 @@ export function DashboardPage() {
     [dashboard]
   );
   const invoiceTotal = dashboard.invoiceBuckets.reduce((sum, bucket) => sum + bucket.value, 0);
+  const ideaStatusOrder = [
+    'capturada',
+    'en_revision',
+    'en_investigacion',
+    'en_validacion',
+    'priorizada',
+    'aprobada',
+    'convertida_proyecto',
+    'convertida_oportunidad',
+    'convertida_producto',
+    'descartada',
+    'archivada'
+  ];
+  const ideaStatusEntries = useMemo(
+    () =>
+      Object.entries(dashboard.ideasByStatus)
+        .filter(([, count]) => count > 0)
+        .sort(
+          ([a], [b]) =>
+            (ideaStatusOrder.indexOf(a) + 1 || 99) - (ideaStatusOrder.indexOf(b) + 1 || 99)
+        ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dashboard.ideasByStatus]
+  );
+
+  async function handleWeeklyReport() {
+    setReportPending(true);
+    setReportUrl(null);
+
+    try {
+      const result = await runWorkspaceAction({ action: 'generate_weekly_report' });
+
+      setReportUrl(result.document?.url ?? null);
+    } catch (reportError) {
+      setError(
+        reportError instanceof Error ? reportError.message : 'No se pudo generar el reporte.'
+      );
+    } finally {
+      setReportPending(false);
+    }
+  }
 
   return (
     <section className="dashboard-page">
@@ -185,6 +230,9 @@ export function DashboardPage() {
               <Badge dot tone={dashboard.metrics.criticalTasks > 0 ? 'danger' : 'success'}>
                 {dashboard.metrics.criticalTasks} críticas
               </Badge>
+              <Badge dot tone={dashboard.metrics.overdueTasks > 0 ? 'danger' : 'success'}>
+                {dashboard.metrics.overdueTasks} tareas vencidas
+              </Badge>
               <Badge dot tone={dashboard.metrics.overdueInvoices > 0 ? 'warning' : 'success'}>
                 {dashboard.metrics.overdueInvoices} facturas vencidas
               </Badge>
@@ -192,6 +240,26 @@ export function DashboardPage() {
                 {dashboard.missingNextActions.count} sin próxima acción
               </Badge>
             </>
+          )}
+          {reportUrl ? (
+            <a className="button button-secondary" href={reportUrl} rel="noreferrer" target="_blank">
+              <FileText aria-hidden="true" size={14} />
+              Abrir reporte
+            </a>
+          ) : (
+            <button
+              className="button button-secondary"
+              disabled={reportPending || loading}
+              onClick={() => void handleWeeklyReport()}
+              type="button"
+            >
+              {reportPending ? (
+                <Loader2 aria-hidden="true" className="spin-icon" size={14} />
+              ) : (
+                <FileText aria-hidden="true" size={14} />
+              )}
+              {reportPending ? 'Generando…' : 'Reporte semanal'}
+            </button>
           )}
         </div>
       </div>
@@ -222,16 +290,22 @@ export function DashboardPage() {
           <div className="panel-header">
             <div>
               <h2>Prioridades</h2>
-              <p>Siguiente ventana operativa.</p>
+              <p>Top 3 primero, ponderadas por impacto y urgencia.</p>
             </div>
             {loading ? <Loader2 aria-hidden="true" className="spin-icon" size={16} /> : null}
           </div>
           <div className="priority-table">
             {dashboard.priorities.length > 0 ? (
-              dashboard.priorities.map((priority) => (
-                <div className="priority-row" key={`${priority.module}-${priority.id}`}>
+              dashboard.priorities.map((priority, index) => (
+                <div
+                  className={index < 3 ? 'priority-row priority-row-top' : 'priority-row'}
+                  key={`${priority.module}-${priority.id}`}
+                >
                   <span className={`priority-dot priority-${priority.tone}`} />
-                  <strong>{priority.title}</strong>
+                  <strong>
+                    {index < 3 ? <em className="priority-rank">{index + 1}</em> : null}
+                    {priority.title}
+                  </strong>
                   <Badge tone={priority.tone}>{priority.module}</Badge>
                   <time>{priority.due}</time>
                 </div>
@@ -355,6 +429,34 @@ export function DashboardPage() {
           <div className="panel-total">
             <span>Total pipeline</span>
             <strong>{formatMoney(dashboard.metrics.funnelValue)}</strong>
+          </div>
+        </article>
+
+        <article className="panel cockpit-ideas">
+          <div className="panel-header">
+            <div>
+              <h2>Ideas por estado</h2>
+              <p>Pipeline de descubrimiento.</p>
+            </div>
+            <button
+              className="link-button"
+              onClick={() => navigate('/ideas')}
+              type="button"
+            >
+              Ver ideas
+            </button>
+          </div>
+          <div className="idea-status-list">
+            {ideaStatusEntries.length > 0 ? (
+              ideaStatusEntries.map(([status, count]) => (
+                <div className="idea-status-row" key={status}>
+                  <strong>{humanize(status)}</strong>
+                  <span className="idea-status-count">{count}</span>
+                </div>
+              ))
+            ) : (
+              <EmptyRows label="Sin ideas registradas" />
+            )}
           </div>
         </article>
 

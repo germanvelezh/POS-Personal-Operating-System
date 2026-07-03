@@ -62,6 +62,7 @@ export type DashboardPayload = {
     openOpportunities: number;
     overdueInvoices: number;
     overdueInvoiceValue: number;
+    overdueTasks: number;
     redProjects: number;
     tasksThisWeek: number;
   };
@@ -98,6 +99,7 @@ export const emptyDashboard: DashboardPayload = {
     openOpportunities: 0,
     overdueInvoices: 0,
     overdueInvoiceValue: 0,
+    overdueTasks: 0,
     redProjects: 0,
     tasksThisWeek: 0
   },

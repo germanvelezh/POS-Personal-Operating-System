@@ -238,6 +238,83 @@ describe('entity HTTP handlers', () => {
     );
   });
 
+  it('uses the internal client for needs without an external client', async () => {
+    const repositories = createFakeRepositories();
+
+    repositories.needs = {
+      create: vi.fn(async (body: Record<string, unknown>) => ({
+        necesidad_id: 'NEC-20260703-ABCD',
+        ...body
+      }))
+    } as never;
+
+    const factory: EntityRepositoriesFactory = vi.fn(async () => repositories as never);
+
+    const response = await buildEntityCollectionResponse({
+      body: {
+        descripcion: 'El reporte semanal se arma a mano'
+      },
+      cookieHeader,
+      entity: 'needs',
+      method: 'POST',
+      repositoriesFactory: factory,
+      source
+    });
+
+    expect(response.status).toBe(201);
+    expect((repositories.needs as { create: ReturnType<typeof vi.fn> }).create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cliente_id: 'CLI-INTERNAL',
+        descripcion: 'El reporte semanal se arma a mano',
+        estado: 'nueva'
+      }),
+      { actor: 'Germán' }
+    );
+  });
+
+  it('lists payments even though they have no status field', async () => {
+    const repositories = createFakeRepositories();
+
+    repositories.payments = {
+      list: vi.fn(async () => [
+        { pago_id: 'PAG-1', factura_id: 'FAC-1', cliente_id: 'CLI-1', valor_pagado: 100 }
+      ])
+    } as never;
+
+    const factory: EntityRepositoriesFactory = vi.fn(async () => repositories as never);
+
+    const response = await buildEntityCollectionResponse({
+      cookieHeader,
+      entity: 'payments',
+      method: 'GET',
+      query: { status: 'pagada' },
+      repositoriesFactory: factory,
+      source
+    });
+
+    expect(response.status).toBe(200);
+    expect((response.body as { records: unknown[] }).records).toHaveLength(1);
+  });
+
+  it('rejects milestones without a project', async () => {
+    const repositories = createFakeRepositories();
+    const factory: EntityRepositoriesFactory = vi.fn(async () => repositories as never);
+
+    const response = await buildEntityCollectionResponse({
+      body: {
+        titulo: 'Entrega fase 1'
+      },
+      cookieHeader,
+      entity: 'milestones',
+      method: 'POST',
+      repositoriesFactory: factory,
+      source
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ error: 'missing_required_field' });
+  });
+
   it('gets, updates and deletes item records', async () => {
     const repositories = createFakeRepositories();
     const factory: EntityRepositoriesFactory = vi.fn(async () => repositories as never);

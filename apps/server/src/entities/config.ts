@@ -2,11 +2,23 @@ import type { EntityKey } from '../schemas/entities.js';
 
 export type EntityRouteKey =
   | 'clients'
+  | 'contacts'
+  | 'contracts'
+  | 'documents'
   | 'ideas'
-  | 'projects'
-  | 'tasks'
+  | 'invoices'
+  | 'learnings'
+  | 'milestones'
+  | 'needs'
   | 'opportunities'
-  | 'invoices';
+  | 'payments'
+  | 'projects'
+  | 'proposals'
+  | 'relations'
+  | 'research'
+  | 'results'
+  | 'tasks'
+  | 'validations';
 
 export type EntityRouteConfig = {
   defaults: Record<string, unknown>;
@@ -15,7 +27,7 @@ export type EntityRouteConfig = {
   repositoryKey: EntityKey;
   requiredCreateFields: string[];
   searchFields: string[];
-  statusField: string;
+  statusField?: string;
   titleField: string;
 };
 
@@ -103,6 +115,122 @@ export const entityRouteConfigs: Record<EntityRouteKey, EntityRouteConfig> = {
     searchFields: ['concepto', 'doc_url', 'soporte_pago_url'],
     statusField: 'estado',
     titleField: 'concepto'
+  },
+  contacts: {
+    defaults: {},
+    idField: 'contacto_id',
+    repositoryKey: 'contacts',
+    requiredCreateFields: ['nombre', 'cliente_id'],
+    searchFields: ['nombre', 'cargo', 'email', 'celular', 'notas'],
+    titleField: 'nombre'
+  },
+  needs: {
+    defaults: {
+      estado: 'nueva'
+    },
+    idField: 'necesidad_id',
+    internalClientFallback: true,
+    repositoryKey: 'needs',
+    requiredCreateFields: ['descripcion'],
+    searchFields: ['descripcion', 'evidencia', 'proxima_accion'],
+    statusField: 'estado',
+    titleField: 'descripcion'
+  },
+  research: {
+    defaults: {
+      estado: 'pendiente'
+    },
+    idField: 'investigacion_id',
+    repositoryKey: 'research',
+    requiredCreateFields: ['titulo', 'tipo_origen', 'origen_id'],
+    searchFields: ['titulo', 'problema', 'hallazgos', 'conclusion'],
+    statusField: 'estado',
+    titleField: 'titulo'
+  },
+  validations: {
+    defaults: {},
+    idField: 'validacion_id',
+    repositoryKey: 'validations',
+    requiredCreateFields: ['tipo_origen', 'origen_id', 'hipotesis', 'metodo'],
+    searchFields: ['hipotesis', 'resultado', 'aprendizaje'],
+    titleField: 'hipotesis'
+  },
+  proposals: {
+    defaults: {
+      estado: 'borrador'
+    },
+    idField: 'propuesta_id',
+    repositoryKey: 'proposals',
+    requiredCreateFields: ['titulo', 'cliente_id'],
+    searchFields: ['titulo', 'alcance'],
+    statusField: 'estado',
+    titleField: 'titulo'
+  },
+  contracts: {
+    defaults: {
+      estado: 'borrador'
+    },
+    idField: 'contrato_id',
+    repositoryKey: 'contracts',
+    requiredCreateFields: ['titulo', 'cliente_id'],
+    searchFields: ['titulo', 'condiciones_pago'],
+    statusField: 'estado',
+    titleField: 'titulo'
+  },
+  milestones: {
+    defaults: {
+      estado: 'pendiente'
+    },
+    idField: 'hito_id',
+    repositoryKey: 'milestones',
+    requiredCreateFields: ['titulo', 'proyecto_id'],
+    searchFields: ['titulo', 'descripcion'],
+    statusField: 'estado',
+    titleField: 'titulo'
+  },
+  payments: {
+    defaults: {},
+    idField: 'pago_id',
+    repositoryKey: 'payments',
+    requiredCreateFields: ['factura_id', 'cliente_id', 'valor_pagado'],
+    searchFields: ['metodo_pago', 'notas'],
+    titleField: 'pago_id'
+  },
+  results: {
+    defaults: {
+      tipo: 'otro'
+    },
+    idField: 'resultado_id',
+    repositoryKey: 'results',
+    requiredCreateFields: ['tipo'],
+    searchFields: ['metrica', 'conclusion'],
+    titleField: 'metrica'
+  },
+  learnings: {
+    defaults: {},
+    idField: 'aprendizaje_id',
+    repositoryKey: 'learnings',
+    requiredCreateFields: ['origen', 'origen_id', 'descripcion'],
+    searchFields: ['descripcion', 'que_funciono', 'que_no_funciono', 'recomendacion_futura'],
+    titleField: 'descripcion'
+  },
+  documents: {
+    defaults: {
+      tipo: 'otro'
+    },
+    idField: 'documento_id',
+    repositoryKey: 'documents',
+    requiredCreateFields: ['titulo', 'tipo', 'entidad_tipo', 'entidad_id'],
+    searchFields: ['titulo', 'tipo'],
+    titleField: 'titulo'
+  },
+  relations: {
+    defaults: {},
+    idField: 'relacion_id',
+    repositoryKey: 'relations',
+    requiredCreateFields: ['entidad_a_tipo', 'entidad_a_id', 'relacion', 'entidad_b_tipo', 'entidad_b_id'],
+    searchFields: ['relacion', 'notas'],
+    titleField: 'relacion'
   }
 };
 

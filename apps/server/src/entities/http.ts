@@ -148,7 +148,8 @@ function filterRecords(
   const status = singleQueryValue(query.status);
 
   return records.filter((record) => {
-    const matchesStatus = !status || String(record[config.statusField] ?? '') === status;
+    const matchesStatus =
+      !status || !config.statusField || String(record[config.statusField] ?? '') === status;
     const matchesSearch =
       !search ||
       config.searchFields.some((field) => normalizeText(record[field]).includes(search));

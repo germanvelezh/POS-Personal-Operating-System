@@ -1,8 +1,8 @@
 import {
   buildEntityCollectionResponse,
   buildEntityItemResponse
-} from '../apps/server/src/entities/http';
-import { createGoogleWorkspaceAdapter } from '../apps/server/src/workspace/googleWorkspaceAdapter';
+} from '../apps/server/src/entities/http.js';
+import { createGoogleWorkspaceAdapter } from '../apps/server/src/workspace/googleWorkspaceAdapter.js';
 
 type ApiRequest = {
   body?: unknown;

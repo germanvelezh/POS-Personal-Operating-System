@@ -1,4 +1,4 @@
-import { buildGoogleAuthRedirect } from '../../apps/server/src/auth/oauth';
+import { buildGoogleAuthRedirect } from '../../apps/server/src/auth/oauth.js';
 
 type RedirectResponse = {
   setHeader: (name: string, value: string | string[]) => void;

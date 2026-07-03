@@ -1,4 +1,4 @@
-import { buildGoogleLogoutResponse } from '../../apps/server/src/auth/oauth';
+import { buildGoogleLogoutResponse } from '../../apps/server/src/auth/oauth.js';
 
 type LogoutRequest = {
   method?: string;

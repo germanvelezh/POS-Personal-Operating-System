@@ -1,4 +1,4 @@
-import { buildWorkspaceResponse } from '../apps/server/src/workspace/http';
+import { buildWorkspaceResponse } from '../apps/server/src/workspace/http.js';
 
 type ApiRequest = {
   body?: unknown;

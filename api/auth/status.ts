@@ -1,4 +1,4 @@
-import { getGoogleConnectionStatus } from '../../apps/server/src/auth/status';
+import { getGoogleConnectionStatus } from '../../apps/server/src/auth/status.js';
 
 type StatusRequest = {
   headers?: {

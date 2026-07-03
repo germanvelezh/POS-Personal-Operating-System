@@ -1,4 +1,4 @@
-import { buildDashboardResponse } from '../apps/server/src/dashboard/http';
+import { buildDashboardResponse } from '../apps/server/src/dashboard/http.js';
 
 type ApiRequest = {
   headers?: {

@@ -1,4 +1,4 @@
-import { buildSetupInitializeResponse } from '../../apps/server/src/setup/http';
+import { buildSetupInitializeResponse } from '../../apps/server/src/setup/http.js';
 
 type SetupRequest = {
   headers?: {

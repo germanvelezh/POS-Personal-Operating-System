@@ -10,3 +10,5 @@ apps/**/.vite/
 apps/**/dist/
 apps/**/*.tsbuildinfo
 apps/**/*.d.ts
+.vercel
+.env*

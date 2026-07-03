@@ -1,15 +1,23 @@
 import {
   AlertTriangle,
   ArrowUpRight,
+  BriefcaseBusiness,
+  CircleDollarSign,
   ExternalLink,
   FilePlus2,
+  Files,
   FolderPlus,
+  Lightbulb,
+  ListChecks,
   Loader2,
   Pencil,
   Plus,
+  ReceiptText,
   Save,
   Search,
+  SquareKanban,
   Trash2,
+  UsersRound,
   X
 } from 'lucide-react';
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from 'react';
@@ -82,6 +90,22 @@ type RelationConfig = {
   entity: EntityKey;
   idField: string;
   titleField: string;
+};
+
+type RelatedRecords = Partial<Record<EntityKey, EntityRecord[]>>;
+
+type ConnectionGroup = {
+  description: string;
+  emptyText: string;
+  entity: EntityKey;
+  label: string;
+  records: EntityRecord[];
+};
+
+type DocumentLink = {
+  label: string;
+  source: string;
+  url: string;
 };
 
 const relationConfigs: Record<RelationKey, RelationConfig> = {
@@ -494,6 +518,46 @@ const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
   }
 };
 
+const entityLabels: Record<EntityKey, { label: string; singular: string; path: string }> = {
+  clients: { label: 'Clientes', path: '/clients', singular: 'Cliente' },
+  ideas: { label: 'Ideas', path: '/ideas', singular: 'Idea' },
+  invoices: { label: 'Facturas', path: '/invoices', singular: 'Factura' },
+  opportunities: {
+    label: 'Oportunidades',
+    path: '/opportunities',
+    singular: 'Oportunidad'
+  },
+  projects: { label: 'Proyectos', path: '/projects', singular: 'Proyecto' },
+  tasks: { label: 'Tareas', path: '/tasks', singular: 'Tarea' }
+};
+
+const entityIcons: Record<EntityKey, typeof FilePlus2> = {
+  clients: UsersRound,
+  ideas: Lightbulb,
+  invoices: ReceiptText,
+  opportunities: BriefcaseBusiness,
+  projects: SquareKanban,
+  tasks: ListChecks
+};
+
+const relationLoadKeys: Record<EntityKey, EntityKey[]> = {
+  clients: ['projects', 'ideas', 'opportunities', 'invoices', 'tasks'],
+  ideas: ['clients', 'projects', 'opportunities', 'tasks'],
+  invoices: ['clients', 'projects', 'opportunities'],
+  opportunities: ['clients', 'projects', 'ideas', 'invoices'],
+  projects: ['clients', 'tasks', 'ideas', 'opportunities', 'invoices'],
+  tasks: ['projects', 'clients']
+};
+
+const taskBoardColumns = [
+  { label: 'Backlog', value: 'backlog' },
+  { label: 'Pendiente', value: 'pendiente' },
+  { label: 'En progreso', value: 'en_progreso' },
+  { label: 'Bloqueada', value: 'bloqueada' },
+  { label: 'En revisión', value: 'en_revision' },
+  { label: 'Terminada', value: 'terminada' }
+];
+
 const numberFieldNames = new Set([
   'dinero_potencial',
   'esfuerzo',
@@ -594,6 +658,316 @@ function formatCellValue(record: EntityRecord, column: ColumnConfig) {
 
 function recordId(record: EntityRecord, config: EntityPageConfig) {
   return String(record[config.idField] ?? '');
+}
+
+function entityRecordId(record: EntityRecord, entity: EntityKey) {
+  return recordId(record, entityPageConfigs[entity]);
+}
+
+function recordTitle(record: EntityRecord, entity: EntityKey) {
+  const config = entityPageConfigs[entity];
+  const title = String(record[config.titleField] ?? '').trim();
+  const id = entityRecordId(record, entity);
+
+  return title || id || 'Sin título';
+}
+
+function recordStatus(record: EntityRecord, entity: EntityKey) {
+  const config = entityPageConfigs[entity];
+
+  return record[config.statusField];
+}
+
+function entityRecordPath(entity: EntityKey, record: EntityRecord) {
+  const id = entityRecordId(record, entity);
+
+  return id ? `${entityLabels[entity].path}/${id}` : entityLabels[entity].path;
+}
+
+function sameId(record: EntityRecord, field: string, value: unknown) {
+  return String(record[field] ?? '') === String(value ?? '');
+}
+
+function hasValue(value: unknown) {
+  return String(value ?? '').trim().length > 0;
+}
+
+function isOpenTask(record: EntityRecord) {
+  const status = String(record.estado ?? '').toLowerCase();
+
+  return !['cancelada', 'terminada'].includes(status);
+}
+
+function findRelatedRecord(
+  relatedRecords: RelatedRecords,
+  relation: RelationKey,
+  id: unknown
+) {
+  const relationConfig = relationConfigs[relation];
+  const records = relatedRecords[relationConfig.entity] ?? [];
+
+  return records.find((record) => sameId(record, relationConfig.idField, id));
+}
+
+function formatRelationValue(
+  field: FieldConfig,
+  value: unknown,
+  relatedRecords: RelatedRecords
+) {
+  if (!field.relation || !hasValue(value)) {
+    return '';
+  }
+
+  const relatedRecord = findRelatedRecord(relatedRecords, field.relation, value);
+
+  if (!relatedRecord) {
+    return String(value ?? '');
+  }
+
+  return `${recordTitle(relatedRecord, relationConfigs[field.relation].entity)} · ${value}`;
+}
+
+function formatFieldValue(
+  record: EntityRecord,
+  field: FieldConfig,
+  relatedRecords: RelatedRecords
+) {
+  const value = record[field.name];
+
+  if (field.relation) {
+    return formatRelationValue(field, value, relatedRecords) || 'Sin dato';
+  }
+
+  if (field.options) {
+    const option = field.options.find((item) => item.value === value);
+
+    return option?.label ?? humanize(value);
+  }
+
+  if (field.type === 'number' && hasValue(value)) {
+    return String(value);
+  }
+
+  if (field.type === 'date' && value) {
+    return String(value).slice(0, 10);
+  }
+
+  return String(value ?? '').trim() || 'Sin dato';
+}
+
+function getConnectionGroup(
+  entity: EntityKey,
+  records: EntityRecord[],
+  description: string,
+  emptyText: string
+): ConnectionGroup {
+  return {
+    description,
+    emptyText,
+    entity,
+    label: entityLabels[entity].label,
+    records
+  };
+}
+
+function clientConnectionGroups(record: EntityRecord, relatedRecords: RelatedRecords) {
+  const clientId = record.cliente_id;
+  const projects = (relatedRecords.projects ?? []).filter((project) =>
+    sameId(project, 'cliente_id', clientId)
+  );
+  const projectIds = new Set(projects.map((project) => String(project.proyecto_id ?? '')));
+  const ideas = (relatedRecords.ideas ?? []).filter((idea) =>
+    sameId(idea, 'cliente_id', clientId)
+  );
+  const opportunities = (relatedRecords.opportunities ?? []).filter((opportunity) =>
+    sameId(opportunity, 'cliente_id', clientId)
+  );
+  const invoices = (relatedRecords.invoices ?? []).filter((invoice) =>
+    sameId(invoice, 'cliente_id', clientId)
+  );
+  const tasks = (relatedRecords.tasks ?? []).filter(
+    (task) =>
+      isOpenTask(task) &&
+      (sameId(task, 'cliente_id', clientId) ||
+        projectIds.has(String(task.proyecto_id ?? '')))
+  );
+
+  return [
+    getConnectionGroup(
+      'projects',
+      projects,
+      'Proyectos activos, planeados o cerrados conectados a este cliente.',
+      'Este cliente todavía no tiene proyectos conectados.'
+    ),
+    getConnectionGroup(
+      'ideas',
+      ideas,
+      'Ideas nacidas desde el cliente o asociadas a su operación.',
+      'Este cliente todavía no tiene ideas asociadas.'
+    ),
+    getConnectionGroup(
+      'opportunities',
+      opportunities,
+      'Pipeline comercial y oportunidades vinculadas al cliente.',
+      'Este cliente todavía no tiene oportunidades.'
+    ),
+    getConnectionGroup(
+      'invoices',
+      invoices,
+      'Facturación, cobros y documentos económicos del cliente.',
+      'Este cliente todavía no tiene facturas.'
+    ),
+    getConnectionGroup(
+      'tasks',
+      tasks,
+      'Tareas abiertas de los proyectos de este cliente.',
+      'No hay tareas abiertas conectadas a este cliente.'
+    )
+  ];
+}
+
+function projectConnectionGroups(record: EntityRecord, relatedRecords: RelatedRecords) {
+  const projectId = record.proyecto_id;
+  const clientId = record.cliente_id;
+  const clients = (relatedRecords.clients ?? []).filter((client) =>
+    sameId(client, 'cliente_id', clientId)
+  );
+  const tasks = (relatedRecords.tasks ?? []).filter((task) =>
+    sameId(task, 'proyecto_id', projectId)
+  );
+  const ideas = (relatedRecords.ideas ?? []).filter(
+    (idea) =>
+      sameId(idea, 'proyecto_id', projectId) ||
+      (sameId(idea, 'origen', 'proyecto') && sameId(idea, 'origen_id', projectId))
+  );
+  const opportunities = (relatedRecords.opportunities ?? []).filter(
+    (opportunity) =>
+      sameId(opportunity, 'proyecto_id', projectId) ||
+      (sameId(opportunity, 'origen', 'proyecto') && sameId(opportunity, 'origen_id', projectId))
+  );
+  const invoices = (relatedRecords.invoices ?? []).filter((invoice) =>
+    sameId(invoice, 'proyecto_id', projectId)
+  );
+
+  return [
+    getConnectionGroup(
+      'tasks',
+      tasks,
+      'Tablero operativo del proyecto por estado.',
+      'Este proyecto todavía no tiene tareas.'
+    ),
+    getConnectionGroup(
+      'clients',
+      clients,
+      'Cliente dueño del contexto comercial y operativo.',
+      'No se pudo resolver el cliente conectado.'
+    ),
+    getConnectionGroup(
+      'ideas',
+      ideas,
+      'Ideas de origen, mejoras o aprendizajes del proyecto.',
+      'Este proyecto todavía no tiene ideas conectadas.'
+    ),
+    getConnectionGroup(
+      'opportunities',
+      opportunities,
+      'Oportunidades comerciales conectadas al proyecto.',
+      'Este proyecto todavía no tiene oportunidades conectadas.'
+    ),
+    getConnectionGroup(
+      'invoices',
+      invoices,
+      'Facturas y cobros vinculados al proyecto.',
+      'Este proyecto todavía no tiene facturas conectadas.'
+    )
+  ];
+}
+
+function genericConnectionGroups(entity: EntityKey, record: EntityRecord, relatedRecords: RelatedRecords) {
+  const config = entityPageConfigs[entity];
+  const currentId = recordId(record, config);
+  const clientId = record.cliente_id;
+  const projectId = record.proyecto_id;
+
+  return relationLoadKeys[entity]
+    .map((relatedEntity) => {
+      const records = (relatedRecords[relatedEntity] ?? []).filter((candidate) => {
+        if (relatedEntity === 'clients') {
+          return sameId(candidate, 'cliente_id', clientId);
+        }
+
+        if (relatedEntity === 'projects') {
+          return sameId(candidate, 'proyecto_id', projectId);
+        }
+
+        return (
+          sameId(candidate, 'cliente_id', clientId) ||
+          sameId(candidate, 'proyecto_id', projectId) ||
+          sameId(candidate, `${config.entity.slice(0, -1)}_id`, currentId) ||
+          sameId(candidate, 'origen_id', currentId)
+        );
+      });
+
+      return getConnectionGroup(
+        relatedEntity,
+        records,
+        `${entityLabels[relatedEntity].label} conectados a este registro.`,
+        `No hay ${entityLabels[relatedEntity].label.toLowerCase()} conectados.`
+      );
+    })
+    .filter((group) => group.entity !== entity);
+}
+
+function getConnectionGroups(
+  entity: EntityKey,
+  record: EntityRecord,
+  relatedRecords: RelatedRecords
+) {
+  if (entity === 'clients') {
+    return clientConnectionGroups(record, relatedRecords);
+  }
+
+  if (entity === 'projects') {
+    return projectConnectionGroups(record, relatedRecords);
+  }
+
+  return genericConnectionGroups(entity, record, relatedRecords);
+}
+
+function collectDocumentLinks(
+  config: EntityPageConfig,
+  record: EntityRecord,
+  groups: ConnectionGroup[]
+) {
+  const links: DocumentLink[] = [];
+
+  for (const link of config.linkFields) {
+    if (hasValue(record[link.field])) {
+      links.push({
+        label: link.label,
+        source: 'Registro actual',
+        url: String(record[link.field])
+      });
+    }
+  }
+
+  for (const group of groups) {
+    const groupConfig = entityPageConfigs[group.entity];
+
+    for (const relatedRecord of group.records) {
+      for (const link of groupConfig.linkFields) {
+        if (hasValue(relatedRecord[link.field])) {
+          links.push({
+            label: `${link.label} · ${recordTitle(relatedRecord, group.entity)}`,
+            source: entityLabels[group.entity].singular,
+            url: String(relatedRecord[link.field])
+          });
+        }
+      }
+    }
+  }
+
+  return links;
 }
 
 function createInitialForm(config: EntityPageConfig, record?: EntityRecord) {
@@ -787,6 +1161,456 @@ function EntityField({
   );
 }
 
+function EntityFactGrid({
+  config,
+  record,
+  relatedRecords
+}: {
+  config: EntityPageConfig;
+  record: EntityRecord;
+  relatedRecords: RelatedRecords;
+}) {
+  const fields = config.fields.filter(
+    (field) =>
+      field.name !== config.titleField && (field.required || hasValue(record[field.name]))
+  );
+
+  if (fields.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="entity-fact-grid">
+      {fields.map((field) => {
+        const value = formatFieldValue(record, field, relatedRecords);
+        const isLong = field.type === 'textarea' || value.length > 72;
+
+        return (
+          <div
+            className={isLong ? 'entity-fact entity-fact-wide' : 'entity-fact'}
+            key={field.name}
+          >
+            <span>{field.label}</span>
+            <strong>{value}</strong>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function EntityDocumentLinks({ links }: { links: DocumentLink[] }) {
+  if (links.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="entity-document-links">
+      {links.map((link) => (
+        <a
+          className="entity-link-card"
+          href={link.url}
+          key={`${link.source}-${link.label}-${link.url}`}
+          rel="noreferrer"
+          target="_blank"
+        >
+          <span>
+            <strong>{link.label}</strong>
+            <small>{link.source}</small>
+          </span>
+          <ExternalLink aria-hidden="true" size={14} />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function ConnectionList({
+  group,
+  onOpenRecord
+}: {
+  group: ConnectionGroup;
+  onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
+}) {
+  const Icon = entityIcons[group.entity];
+
+  return (
+    <section className="connection-section">
+      <div className="connection-section-header">
+        <div className="connection-section-title">
+          <span className="connection-section-icon">
+            <Icon aria-hidden="true" size={16} />
+          </span>
+          <div>
+            <h3>{group.label}</h3>
+            <p>{group.description}</p>
+          </div>
+        </div>
+        <Badge tone="neutral">{group.records.length}</Badge>
+      </div>
+
+      {group.records.length === 0 ? (
+        <div className="connection-empty">{group.emptyText}</div>
+      ) : (
+        <div className="connection-list">
+          {group.records.map((record) => {
+            const id = entityRecordId(record, group.entity);
+            const status = recordStatus(record, group.entity);
+            const nextAction = String(record.proxima_accion ?? '').trim();
+            const amount = record.valor_estimado ?? record.valor;
+            const dueDate = record.fecha_vencimiento ?? record.fecha_cierre_esperada;
+
+            return (
+              <article className="connection-card" key={id}>
+                <div className="connection-card-main">
+                  <div>
+                    <strong>{recordTitle(record, group.entity)}</strong>
+                    <small>{id}</small>
+                  </div>
+                  {status ? <Badge tone={getStatusTone(status)}>{humanize(status)}</Badge> : null}
+                </div>
+
+                <div className="connection-card-meta">
+                  {amount !== undefined && amount !== null && amount !== '' ? (
+                    <span>
+                      {new Intl.NumberFormat('es-CO', {
+                        currency: String(record.moneda ?? 'COP') || 'COP',
+                        maximumFractionDigits: 0,
+                        style: 'currency'
+                      }).format(Number(amount))}
+                    </span>
+                  ) : null}
+                  {dueDate ? <span>{String(dueDate).slice(0, 10)}</span> : null}
+                  {nextAction ? <span>{nextAction}</span> : null}
+                </div>
+
+                <button
+                  className="connection-open-button"
+                  onClick={() => onOpenRecord(group.entity, record)}
+                  type="button"
+                >
+                  Abrir {entityLabels[group.entity].singular.toLowerCase()}
+                  <ArrowUpRight aria-hidden="true" size={14} />
+                </button>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ProjectTaskBoard({
+  group,
+  onOpenRecord
+}: {
+  group: ConnectionGroup;
+  onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
+}) {
+  return (
+    <section className="connection-section">
+      <div className="connection-section-header">
+        <div className="connection-section-title">
+          <span className="connection-section-icon">
+            <SquareKanban aria-hidden="true" size={16} />
+          </span>
+          <div>
+            <h3>Tablero de tareas</h3>
+            <p>Gestión operativa por estado, prioridad y vencimiento.</p>
+          </div>
+        </div>
+        <Badge tone="neutral">{group.records.length}</Badge>
+      </div>
+
+      <div className="project-task-board">
+        {taskBoardColumns.map((column) => {
+          const tasks = group.records.filter((task) => task.estado === column.value);
+
+          return (
+            <section className="task-board-column" key={column.value}>
+              <div className="task-board-column-header">
+                <h4>{column.label}</h4>
+                <span>{tasks.length}</span>
+              </div>
+
+              {tasks.length === 0 ? (
+                <div className="task-board-empty">Sin tareas</div>
+              ) : (
+                tasks.map((task) => (
+                  <article className="task-board-card" key={entityRecordId(task, 'tasks')}>
+                    <div className="task-board-card-top">
+                      <Badge tone={getStatusTone(task.prioridad)}>{humanize(task.prioridad)}</Badge>
+                      {task.fecha_vencimiento ? (
+                        <time>{String(task.fecha_vencimiento).slice(0, 10)}</time>
+                      ) : null}
+                    </div>
+                    <strong>{recordTitle(task, 'tasks')}</strong>
+                    {task.proxima_accion ? <p>{String(task.proxima_accion)}</p> : null}
+                    <button
+                      className="connection-open-button"
+                      onClick={() => onOpenRecord('tasks', task)}
+                      type="button"
+                    >
+                      Abrir tarea
+                      <ArrowUpRight aria-hidden="true" size={14} />
+                    </button>
+                  </article>
+                ))
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function DocumentsSection({ links }: { links: DocumentLink[] }) {
+  return (
+    <section className="connection-section">
+      <div className="connection-section-header">
+        <div className="connection-section-title">
+          <span className="connection-section-icon">
+            <Files aria-hidden="true" size={16} />
+          </span>
+          <div>
+            <h3>Documentos</h3>
+            <p>Drive, briefs, facturas y soportes conectados.</p>
+          </div>
+        </div>
+        <Badge tone="neutral">{links.length}</Badge>
+      </div>
+      {links.length === 0 ? (
+        <div className="connection-empty">Todavía no hay documentos conectados.</div>
+      ) : (
+        <EntityDocumentLinks links={links} />
+      )}
+    </section>
+  );
+}
+
+function EntityWorkspace({
+  config,
+  entity,
+  onDelete,
+  onEdit,
+  onOpenRecord,
+  onWorkspaceAction,
+  record,
+  relatedLoading,
+  relatedRecords,
+  saving,
+  workspaceAction,
+  workspaceMessage
+}: {
+  config: EntityPageConfig;
+  entity: EntityKey;
+  onDelete: () => void;
+  onEdit: (record: EntityRecord) => void;
+  onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
+  onWorkspaceAction: (action: WorkspaceAction) => void;
+  record: EntityRecord;
+  relatedLoading: boolean;
+  relatedRecords: RelatedRecords;
+  saving: boolean;
+  workspaceAction: WorkspaceAction | null;
+  workspaceMessage: string | null;
+}) {
+  const currentId = recordId(record, config);
+  const title = recordTitle(record, entity);
+  const groups = useMemo(
+    () => getConnectionGroups(entity, record, relatedRecords),
+    [entity, record, relatedRecords]
+  );
+  const documentLinks = useMemo(
+    () => collectDocumentLinks(config, record, groups),
+    [config, groups, record]
+  );
+  const defaultSection = entity === 'projects' ? 'tasks' : 'overview';
+  const [activeSection, setActiveSection] = useState(defaultSection);
+  const activeGroup = groups.find((group) => group.entity === activeSection);
+  const connectedClient = groups
+    .find((group) => group.entity === 'clients')
+    ?.records.find((client) => sameId(client, 'cliente_id', record.cliente_id));
+  const totalConnected = groups.reduce((total, group) => total + group.records.length, 0);
+  const workspaceTitle =
+    entity === 'clients'
+      ? 'Ficha 360 del cliente'
+      : entity === 'projects'
+        ? 'Gestión del proyecto'
+        : 'Detalle conectado';
+  const status = recordStatus(record, entity);
+  const nextAction = String(record.proxima_accion ?? '').trim();
+
+  useEffect(() => {
+    setActiveSection(defaultSection);
+  }, [currentId, defaultSection]);
+
+  const menuItems = [
+    {
+      count: totalConnected,
+      icon: CircleDollarSign,
+      id: 'overview',
+      label: 'Resumen'
+    },
+    ...groups.map((group) => ({
+      count: group.records.length,
+      icon: entityIcons[group.entity],
+      id: group.entity,
+      label: group.label
+    })),
+    {
+      count: documentLinks.length,
+      icon: Files,
+      id: 'documents',
+      label: 'Documentos'
+    }
+  ];
+
+  return (
+    <div className="entity-workspace">
+      <div className="entity-workspace-hero">
+        <div>
+          <span className="entity-workspace-kicker">{workspaceTitle}</span>
+          <h2>{title}</h2>
+          <div className="entity-workspace-meta">
+            {status ? <Badge tone={getStatusTone(status)}>{humanize(status)}</Badge> : null}
+            <span>{currentId}</span>
+            {connectedClient ? (
+              <button
+                className="entity-inline-link"
+                onClick={() => onOpenRecord('clients', connectedClient)}
+                type="button"
+              >
+                {recordTitle(connectedClient, 'clients')}
+                <ArrowUpRight aria-hidden="true" size={13} />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="entity-workspace-primary-actions">
+          <button className="button button-secondary" onClick={() => onEdit(record)} type="button">
+            <Pencil aria-hidden="true" size={14} />
+            Editar
+          </button>
+          {getWorkspaceActions(entity, record).map((item) => {
+            const ActionIcon = item.icon;
+
+            return (
+              <button
+                className="button button-secondary"
+                disabled={Boolean(workspaceAction) || saving}
+                key={item.action}
+                onClick={() => onWorkspaceAction(item.action)}
+                type="button"
+              >
+                {workspaceAction === item.action ? (
+                  <Loader2 aria-hidden="true" className="spin-icon" size={14} />
+                ) : (
+                  <ActionIcon aria-hidden="true" size={14} />
+                )}
+                {workspaceAction === item.action ? 'Procesando' : item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {nextAction ? (
+        <div className="entity-next-action">
+          <span>Próxima acción</span>
+          <strong>{nextAction}</strong>
+        </div>
+      ) : null}
+
+      <EntityFactGrid config={config} record={record} relatedRecords={relatedRecords} />
+      <EntityDocumentLinks links={documentLinks} />
+
+      {workspaceMessage ? (
+        <div className="entity-success" role="status">
+          {workspaceMessage}
+        </div>
+      ) : null}
+
+      <div className="entity-workspace-menu" aria-label={`Menú de ${title}`}>
+        {menuItems.map((item) => {
+          const MenuIcon = item.icon;
+
+          return (
+            <button
+              aria-pressed={activeSection === item.id}
+              className={
+                activeSection === item.id
+                  ? 'entity-workspace-menu-item entity-workspace-menu-item-active'
+                  : 'entity-workspace-menu-item'
+              }
+              key={item.id}
+              onClick={() => setActiveSection(item.id)}
+              type="button"
+            >
+              <MenuIcon aria-hidden="true" size={15} />
+              <span>{item.label}</span>
+              <strong>{item.count}</strong>
+            </button>
+          );
+        })}
+      </div>
+
+      {relatedLoading ? (
+        <div className="entity-related-loading">
+          <Loader2 aria-hidden="true" className="spin-icon" size={16} />
+          Cargando relaciones
+        </div>
+      ) : null}
+
+      {activeSection === 'overview' ? (
+        <div className="connection-overview-grid">
+          {groups.map((group) => {
+            const Icon = entityIcons[group.entity];
+            const firstRecord = group.records[0];
+
+            return (
+              <button
+                aria-label={`Ver ${group.label}`}
+                className="connection-overview-card"
+                key={group.entity}
+                onClick={() => setActiveSection(group.entity)}
+                type="button"
+              >
+                <span className="connection-overview-icon">
+                  <Icon aria-hidden="true" size={16} />
+                </span>
+                <span>
+                  <strong>{group.label}</strong>
+                  <small>
+                    {group.records.length > 0
+                      ? `${group.records.length} conectado${group.records.length === 1 ? '' : 's'}`
+                      : group.emptyText}
+                  </small>
+                </span>
+                {firstRecord ? <em>{recordTitle(firstRecord, group.entity)}</em> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : activeSection === 'documents' ? (
+        <DocumentsSection links={documentLinks} />
+      ) : activeGroup?.entity === 'tasks' && entity === 'projects' ? (
+        <ProjectTaskBoard group={activeGroup} onOpenRecord={onOpenRecord} />
+      ) : activeGroup ? (
+        <ConnectionList group={activeGroup} onOpenRecord={onOpenRecord} />
+      ) : null}
+
+      <button className="danger-link" disabled={saving} onClick={onDelete} type="button">
+        <Trash2 aria-hidden="true" size={14} />
+        Archivar
+      </button>
+    </div>
+  );
+}
+
 export function EntityPage({ entity, route }: EntityPageProps) {
   const Icon = route.icon;
   const navigate = useNavigate();
@@ -806,6 +1630,8 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [relationOptions, setRelationOptions] = useState<
     Partial<Record<RelationKey, Array<{ label: string; value: string }>>>
   >({});
+  const [relatedRecords, setRelatedRecords] = useState<RelatedRecords>({});
+  const [relatedLoading, setRelatedLoading] = useState(false);
   const [workspaceAction, setWorkspaceAction] = useState<WorkspaceAction | null>(null);
   const [workspaceMessage, setWorkspaceMessage] = useState<string | null>(null);
 
@@ -833,6 +1659,9 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     [config, filteredRecords, records, selectedId]
   );
   const currentSelectedId = selectedRecord ? recordId(selectedRecord, config) : null;
+  const isFocusedRecord = Boolean(
+    routeRecordId && selectedRecord && currentSelectedId === routeRecordId && !formMode
+  );
   const entityColumns = `minmax(180px, 1.3fr) repeat(${Math.max(
     config.columns.length - 1,
     1
@@ -915,6 +1744,47 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     setFormMode(null);
   }, [routeRecordId]);
 
+  useEffect(() => {
+    const keys = relationLoadKeys[entity];
+
+    setRelatedRecords({});
+
+    if (!currentSelectedId || formMode || keys.length === 0) {
+      setRelatedLoading(false);
+
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadRelatedRecords() {
+      setRelatedLoading(true);
+
+      const entries = await Promise.all(
+        keys.map(async (key) => {
+          try {
+            const nextRecords = await fetchEntityRecords(key);
+
+            return [key, nextRecords] as const;
+          } catch {
+            return [key, []] as const;
+          }
+        })
+      );
+
+      if (!cancelled) {
+        setRelatedRecords(Object.fromEntries(entries));
+        setRelatedLoading(false);
+      }
+    }
+
+    void loadRelatedRecords();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentSelectedId, entity, formMode]);
+
   function openCreateForm() {
     setFormMode('create');
     setFormValues(createInitialForm(config));
@@ -940,6 +1810,15 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     setSelectedId(id);
     setFormMode(null);
     navigate(`${route.path}/${id}`);
+  }
+
+  function openConnectedRecord(nextEntity: EntityKey, record: EntityRecord) {
+    if (nextEntity === entity) {
+      setSelectedId(entityRecordId(record, nextEntity));
+      setFormMode(null);
+    }
+
+    navigate(entityRecordPath(nextEntity, record));
   }
 
   async function handleWorkspaceAction(action: WorkspaceAction) {
@@ -1102,7 +1981,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
         </div>
       ) : null}
 
-      <div className="entity-layout">
+      <div className={isFocusedRecord ? 'entity-layout entity-layout-focused' : 'entity-layout'}>
         <article className="panel entity-main-panel">
           <div className="panel-header">
             <div>
@@ -1185,7 +2064,13 @@ export function EntityPage({ entity, route }: EntityPageProps) {
           )}
         </article>
 
-        <aside className="panel entity-side-panel">
+        <aside
+          className={
+            isFocusedRecord
+              ? 'panel entity-side-panel entity-side-panel-focus'
+              : 'panel entity-side-panel'
+          }
+        >
           {formMode ? (
             <form className="entity-form" onSubmit={handleSubmit}>
               <div className="panel-header">
@@ -1225,6 +2110,21 @@ export function EntityPage({ entity, route }: EntityPageProps) {
                 </button>
               </div>
             </form>
+          ) : selectedRecord && isFocusedRecord ? (
+            <EntityWorkspace
+              config={config}
+              entity={entity}
+              onDelete={() => void handleDelete()}
+              onEdit={openEditForm}
+              onOpenRecord={openConnectedRecord}
+              onWorkspaceAction={(action) => void handleWorkspaceAction(action)}
+              record={selectedRecord}
+              relatedLoading={relatedLoading}
+              relatedRecords={relatedRecords}
+              saving={saving}
+              workspaceAction={workspaceAction}
+              workspaceMessage={workspaceMessage}
+            />
           ) : selectedRecord ? (
             <div className="entity-detail">
               <div className="panel-header">
@@ -1270,6 +2170,15 @@ export function EntityPage({ entity, route }: EntityPageProps) {
                     </a>
                   ))}
               </div>
+
+              <button
+                className="button button-secondary"
+                onClick={() => navigate(`${route.path}/${currentSelectedId}`)}
+                type="button"
+              >
+                <ArrowUpRight aria-hidden="true" size={14} />
+                Abrir ficha
+              </button>
 
               <div className="entity-workspace-actions">
                 {getWorkspaceActions(entity, selectedRecord).map((item) => {

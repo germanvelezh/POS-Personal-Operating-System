@@ -351,7 +351,256 @@ describe('Startup OS Personal shell', () => {
         method: 'POST'
       })
     );
-    expect(await screen.findByText('Nova Labs')).toBeInTheDocument();
+    expect((await screen.findAllByText('Nova Labs')).length).toBeGreaterThan(0);
+  });
+
+  it('shows a connected 360 workspace for a selected client', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+
+      if (url === '/api/auth/status') {
+        return {
+          ok: true,
+          json: async () => ({
+            configured: true,
+            connected: true,
+            email: 'germanvelezh@gmail.com',
+            name: 'German Velez',
+            picture: null,
+            allowedGoogleEmail: 'germanvelezh@gmail.com'
+          })
+        };
+      }
+
+      if (url === '/api/clients') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'clients',
+            records: [
+              {
+                cliente_id: 'CLI-1',
+                email_principal: 'ops@acme.co',
+                estado: 'activo',
+                nombre: 'Acme SAS',
+                notas: 'Cliente de implementación',
+                proxima_accion: 'Enviar propuesta'
+              }
+            ]
+          })
+        };
+      }
+
+      if (url === '/api/projects') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'projects',
+            records: [
+              {
+                cliente_id: 'CLI-1',
+                estado: 'activo',
+                proyecto_id: 'PRO-1',
+                semaforo: 'amarillo',
+                titulo: 'Implementación Acme'
+              }
+            ]
+          })
+        };
+      }
+
+      if (url === '/api/ideas') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'ideas',
+            records: [
+              {
+                cliente_id: 'CLI-1',
+                estado: 'priorizada',
+                idea_id: 'IDE-1',
+                titulo: 'Portal de autoservicio'
+              }
+            ]
+          })
+        };
+      }
+
+      if (url === '/api/opportunities') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'opportunities',
+            records: [
+              {
+                cliente_id: 'CLI-1',
+                estado: 'negociacion',
+                oportunidad_id: 'OPP-1',
+                titulo: 'Expansión soporte',
+                valor_estimado: 12000000
+              }
+            ]
+          })
+        };
+      }
+
+      if (url === '/api/invoices') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'invoices',
+            records: [
+              {
+                cliente_id: 'CLI-1',
+                concepto: 'Factura kickoff',
+                estado: 'por_facturar',
+                factura_id: 'FAC-1',
+                proyecto_id: 'PRO-1',
+                valor: 3500000
+              }
+            ]
+          })
+        };
+      }
+
+      if (url === '/api/tasks') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'tasks',
+            records: [
+              {
+                estado: 'en_progreso',
+                prioridad: 'alta',
+                proyecto_id: 'PRO-1',
+                tarea_id: 'TAR-1',
+                titulo: 'Preparar kickoff'
+              }
+            ]
+          })
+        };
+      }
+
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/clients/CLI-1');
+
+    render(<App />);
+
+    expect(await screen.findByText('Ficha 360 del cliente')).toBeInTheDocument();
+    expect(screen.getByText('ops@acme.co')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Proyectos 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ideas 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Oportunidades 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Facturas 1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tareas 1/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Proyectos 1/i }));
+
+    expect(screen.getByText('Implementación Acme')).toBeInTheDocument();
+  });
+
+  it('shows a Jira-style task board for a selected project', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+
+      if (url === '/api/auth/status') {
+        return {
+          ok: true,
+          json: async () => ({
+            configured: true,
+            connected: true,
+            email: 'germanvelezh@gmail.com',
+            name: 'German Velez',
+            picture: null,
+            allowedGoogleEmail: 'germanvelezh@gmail.com'
+          })
+        };
+      }
+
+      if (url === '/api/projects') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'projects',
+            records: [
+              {
+                cliente_id: 'CLI-1',
+                descripcion: 'Sistema ejecutivo',
+                estado: 'activo',
+                objetivo: 'Ordenar la operación del cliente',
+                proxima_accion: 'Cerrar alcance',
+                proyecto_id: 'PRO-1',
+                responsable: 'Germán',
+                semaforo: 'amarillo',
+                titulo: 'Proyecto A'
+              }
+            ]
+          })
+        };
+      }
+
+      if (url === '/api/clients') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'clients',
+            records: [{ cliente_id: 'CLI-1', estado: 'activo', nombre: 'Acme SAS' }]
+          })
+        };
+      }
+
+      if (url === '/api/tasks') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'tasks',
+            records: [
+              {
+                estado: 'en_progreso',
+                prioridad: 'alta',
+                proyecto_id: 'PRO-1',
+                tarea_id: 'TAR-1',
+                titulo: 'Configurar tablero'
+              },
+              {
+                estado: 'bloqueada',
+                prioridad: 'critica',
+                proyecto_id: 'PRO-1',
+                tarea_id: 'TAR-2',
+                titulo: 'Recibir accesos'
+              }
+            ]
+          })
+        };
+      }
+
+      if (url === '/api/ideas' || url === '/api/opportunities' || url === '/api/invoices') {
+        return {
+          ok: true,
+          json: async () => ({
+            entity: url.replace('/api/', ''),
+            records: []
+          })
+        };
+      }
+
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/projects/PRO-1');
+
+    render(<App />);
+
+    expect(await screen.findByText('Gestión del proyecto')).toBeInTheDocument();
+    expect(screen.getByText('Acme SAS')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Tablero de tareas/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'En progreso' })).toBeInTheDocument();
+    expect(screen.getByText('Configurar tablero')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bloqueada' })).toBeInTheDocument();
+    expect(screen.getByText('Recibir accesos')).toBeInTheDocument();
   });
 
   it('lets projects select an active or prospect client instead of typing a client ID', async () => {
@@ -446,7 +695,7 @@ describe('Startup OS Personal shell', () => {
         method: 'POST'
       })
     );
-    expect(await screen.findByText('Nuevo proyecto ejecutivo')).toBeInTheDocument();
+    expect((await screen.findAllByText('Nuevo proyecto ejecutivo')).length).toBeGreaterThan(0);
   });
 
   it('uses client selectors in idea, opportunity and invoice forms', async () => {
@@ -678,7 +927,9 @@ describe('Startup OS Personal shell', () => {
         method: 'POST'
       })
     );
-    const createdTaskRow = screen.getByText('Preparar kickoff').closest('.entity-row') as HTMLElement;
+    const createdTaskRow = (await screen.findAllByText('Preparar kickoff'))
+      .map((element) => element.closest('.entity-row'))
+      .find(Boolean) as HTMLElement;
 
     expect(within(createdTaskRow).getByText('PRO-ACTIVE')).toBeInTheDocument();
   });
@@ -879,7 +1130,7 @@ describe('Startup OS Personal shell', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('Proyecto A')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Proyecto A' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Generar brief/i }));
 
     expect(await screen.findByRole('link', { name: /Brief Docs/i })).toHaveAttribute(

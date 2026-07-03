@@ -1,8 +1,14 @@
 import type { EntityRepositories } from '../repositories/entityRepositories.js';
 import { calculateIdeaPriorityScore } from '../schemas/entities.js';
+import {
+  isConversionAction,
+  runConversionAction,
+  type ConversionAction
+} from './conversions.js';
 import type { WorkspaceAdapter, DriveResource } from './googleWorkspaceAdapter.js';
 
 export type WorkspaceAction =
+  | ConversionAction
   | 'create_client_folder'
   | 'create_project_structure'
   | 'detect_overdue_invoices'
@@ -20,6 +26,7 @@ type WorkspaceActionInput = {
   action: WorkspaceAction;
   entity?: string;
   id?: string;
+  payload?: Record<string, unknown>;
 };
 
 type WorkspaceActionContext = {
@@ -914,6 +921,13 @@ export async function runWorkspaceAction(input: WorkspaceActionInput, context: W
 
   if (!input.id) {
     throw new Error('Esta acción requiere id.');
+  }
+
+  if (isConversionAction(input.action)) {
+    return runConversionAction(
+      { action: input.action, id: input.id, payload: input.payload },
+      context.repositories
+    );
   }
 
   if (input.action === 'create_client_folder') {

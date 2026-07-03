@@ -1466,4 +1466,144 @@ describe('Startup OS Personal shell', () => {
     expect((await screen.findAllByText(/^Inactivo$/i)).length).toBeGreaterThan(0);
     expect(deleteCalls).toBe(1);
   });
+
+  it('converts an idea into a project with confirmation and traceability', async () => {
+    const user = userEvent.setup();
+    const createdProject = {
+      proyecto_id: 'PRO-9',
+      titulo: 'Growth engine',
+      estado: 'planeado',
+      cliente_id: 'CLI-1',
+      origen: 'idea',
+      origen_id: 'IDE-1'
+    };
+    let conversionBody: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      ideas: [
+        {
+          idea_id: 'IDE-1',
+          titulo: 'Growth engine',
+          estado: 'capturada',
+          cliente_id: 'CLI-1'
+        }
+      ],
+      projects: [createdProject]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/workspace' && init?.method === 'POST') {
+        conversionBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            action: 'convert_idea_to_project',
+            record: {
+              idea_id: 'IDE-1',
+              titulo: 'Growth engine',
+              estado: 'convertida_proyecto',
+              cliente_id: 'CLI-1',
+              proyecto_id: 'PRO-9'
+            },
+            created: { entity: 'projects', record: createdProject },
+            relation: { relacion_id: 'REL-1' }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/ideas/IDE-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Convertir en proyecto/i }));
+
+    const dialog = await screen.findByRole('alertdialog', { name: /Convertir idea en proyecto/i });
+
+    expect(within(dialog).getByText(/trazabilidad de origen/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /Convertir en proyecto/i }));
+
+    expect(await screen.findByRole('heading', { name: /Proyectos/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/projects/PRO-9');
+    expect(conversionBody).toMatchObject({
+      action: 'convert_idea_to_project',
+      entity: 'ideas',
+      id: 'IDE-1'
+    });
+  });
+
+  it('closes a project capturing result and optional learning', async () => {
+    const user = userEvent.setup();
+    let closeBody: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      projects: [
+        {
+          proyecto_id: 'PRO-1',
+          titulo: 'Plataforma NovaTech',
+          estado: 'activo',
+          cliente_id: 'CLI-1'
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/workspace' && init?.method === 'POST') {
+        closeBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            action: 'close_project',
+            record: {
+              proyecto_id: 'PRO-1',
+              titulo: 'Plataforma NovaTech',
+              estado: 'cerrado',
+              cliente_id: 'CLI-1'
+            },
+            created: {
+              entity: 'results',
+              record: { resultado_id: 'RES-1', tipo: 'operativo', proyecto_id: 'PRO-1' }
+            }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/projects/PRO-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Cerrar proyecto/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Cerrar proyecto/i });
+
+    await user.type(
+      within(dialog).getByLabelText(/Descripción/i),
+      'Aprendimos a validar antes de construir'
+    );
+    await user.click(within(dialog).getByRole('button', { name: /^Cerrar proyecto$/i }));
+
+    expect(
+      await screen.findByText(/Proyecto cerrado. Resultado y aprendizaje registrados./i)
+    ).toBeInTheDocument();
+    expect(closeBody).toMatchObject({
+      action: 'close_project',
+      entity: 'projects',
+      id: 'PRO-1'
+    });
+
+    const payload = (closeBody as Record<string, unknown> | null)?.payload as
+      | { resultado?: { tipo?: string }; aprendizaje?: { descripcion?: string } }
+      | undefined;
+
+    expect(payload?.resultado?.tipo).toBe('operativo');
+    expect(payload?.aprendizaje?.descripcion).toBe('Aprendimos a validar antes de construir');
+  });
 });

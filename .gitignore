@@ -12,3 +12,4 @@ apps/**/*.tsbuildinfo
 apps/**/*.d.ts
 .vercel
 .env*
+.playwright-mcp/

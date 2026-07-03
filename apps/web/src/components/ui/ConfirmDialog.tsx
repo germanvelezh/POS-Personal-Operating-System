@@ -6,6 +6,8 @@ type ConfirmDialogProps = {
   description: string;
   confirmLabel: string;
   pending?: boolean;
+  pendingLabel?: string;
+  tone?: 'danger' | 'primary';
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -16,6 +18,8 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   pending = false,
+  pendingLabel = 'Procesando…',
+  tone = 'danger',
   onCancel,
   onConfirm
 }: ConfirmDialogProps) {
@@ -62,13 +66,13 @@ export function ConfirmDialog({
             Cancelar
           </button>
           <button
-            className="button button-danger"
+            className={tone === 'danger' ? 'button button-danger' : 'button button-primary'}
             disabled={pending}
             onClick={onConfirm}
             ref={confirmRef}
             type="button"
           >
-            {pending ? 'Archivando…' : confirmLabel}
+            {pending ? pendingLabel : confirmLabel}
           </button>
         </div>
       </section>

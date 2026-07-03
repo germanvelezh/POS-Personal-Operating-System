@@ -36,7 +36,7 @@ function normalize(value: string) {
   return value
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {

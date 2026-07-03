@@ -125,6 +125,7 @@ export const ideaSchema = z.object({
     'proyecto',
     'oportunidad',
     'investigacion',
+    'necesidad',
     'queja',
     'problema_operativo',
     'insight_mercado',

@@ -1,7 +1,15 @@
 import type { EntityKey, EntityRecord } from './entities';
 
 export type WorkspaceAction =
+  | 'close_project'
+  | 'convert_idea_to_opportunity'
+  | 'convert_idea_to_project'
+  | 'convert_need_to_idea'
+  | 'convert_need_to_opportunity'
+  | 'convert_need_to_project'
+  | 'convert_need_to_task'
   | 'create_client_folder'
+  | 'create_project_from_opportunity'
   | 'create_project_structure'
   | 'detect_overdue_invoices'
   | 'detect_overdue_tasks'
@@ -37,10 +45,13 @@ export type WorkspaceActionItem = {
 
 export type WorkspaceActionResponse = {
   action: WorkspaceAction;
+  created?: { entity: EntityKey; record: EntityRecord };
   document?: WorkspaceDocument;
   folder?: WorkspaceDocument;
   items?: WorkspaceActionItem[];
+  learning?: EntityRecord;
   record?: EntityRecord;
+  relation?: EntityRecord;
   summary?: Record<string, boolean | number | string | null | undefined>;
 };
 
@@ -77,14 +88,16 @@ async function parseJsonResponse<T>(response: Response): Promise<T> {
 export async function runWorkspaceAction({
   action,
   entity,
-  id
+  id,
+  payload
 }: {
   action: WorkspaceAction;
   entity?: EntityKey;
   id?: string;
+  payload?: Record<string, unknown>;
 }) {
   const response = await fetch('/api/workspace', {
-    body: JSON.stringify({ action, entity, id }),
+    body: JSON.stringify({ action, entity, id, payload }),
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json'

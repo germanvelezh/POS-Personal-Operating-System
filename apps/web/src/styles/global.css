@@ -2542,3 +2542,79 @@ a:focus-visible {
   color: #ffffff;
   box-shadow: 0 8px 18px rgba(220, 38, 38, 0.2);
 }
+
+.close-project-dialog {
+  width: min(560px, 100%);
+  max-height: min(640px, 86vh);
+  overflow-y: auto;
+  border: 1px solid rgba(226, 232, 240, 0.96);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.99);
+  box-shadow: var(--shadow-float);
+  padding: 20px;
+}
+
+.close-project-form {
+  display: grid;
+  gap: 16px;
+}
+
+.close-project-form fieldset {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px 14px;
+  margin: 0;
+}
+
+.close-project-form legend {
+  padding: 0 6px;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.close-project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.close-project-grid label {
+  display: grid;
+  gap: 4px;
+}
+
+.close-project-grid label span {
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.close-project-grid input,
+.close-project-grid select,
+.close-project-grid textarea {
+  min-height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  padding: 6px 9px;
+}
+
+.close-project-grid textarea {
+  resize: vertical;
+}
+
+.close-project-wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 680px) {
+  .close-project-grid {
+    grid-template-columns: 1fr;
+  }
+}

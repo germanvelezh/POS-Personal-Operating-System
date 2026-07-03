@@ -5,6 +5,7 @@ import { getSessionFromCookieHeader, type AuthSession } from '../auth/session.js
 import { createGoogleEntityRepositories } from '../entities/googleContext.js';
 import type { EntityRepositories } from '../repositories/entityRepositories.js';
 import { runWorkspaceAction } from './actions.js';
+import { ConversionHttpError } from './conversions.js';
 import {
   createGoogleWorkspaceAdapter,
   type WorkspaceAdapter
@@ -43,7 +44,15 @@ type WorkspaceRequestContext = {
 
 const workspaceActionSchema = z.object({
   action: z.enum([
+    'close_project',
+    'convert_idea_to_opportunity',
+    'convert_idea_to_project',
+    'convert_need_to_idea',
+    'convert_need_to_opportunity',
+    'convert_need_to_project',
+    'convert_need_to_task',
     'create_client_folder',
+    'create_project_from_opportunity',
     'create_project_structure',
     'detect_overdue_invoices',
     'detect_overdue_tasks',
@@ -57,7 +66,8 @@ const workspaceActionSchema = z.object({
     'recalculate_project_traffic'
   ]),
   entity: z.string().optional(),
-  id: z.string().optional()
+  id: z.string().optional(),
+  payload: z.record(z.unknown()).optional()
 });
 
 function singleQueryValue(value: QueryValue) {
@@ -130,6 +140,10 @@ function handleWorkspaceError(error: unknown) {
       },
       status: 400
     };
+  }
+
+  if (error instanceof ConversionHttpError) {
+    return jsonError(error.status, error.code, error.message);
   }
 
   const message = error instanceof Error ? error.message : 'No se pudo procesar la acción.';

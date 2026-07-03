@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FilePlus2,
   Files,
+  FlagTriangleRight,
   FolderPlus,
   Lightbulb,
   ListChecks,
@@ -13,6 +14,7 @@ import {
   Pencil,
   Plus,
   ReceiptText,
+  Repeat2,
   Save,
   Search,
   SquareKanban,
@@ -24,6 +26,10 @@ import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import type { NavItem } from '../app/navigation';
+import {
+  CloseProjectDialog,
+  type CloseProjectPayload
+} from '../components/entity/CloseProjectDialog';
 import { Badge, type BadgeTone } from '../components/ui/Badge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import {
@@ -1081,6 +1087,91 @@ function getWorkspaceActions(entity: EntityKey, record: EntityRecord): Workspace
   return [];
 }
 
+type ConversionActionConfig = {
+  action: WorkspaceAction;
+  label: string;
+  icon: typeof FilePlus2;
+  kind: 'confirm' | 'close-project';
+  confirmTitle: string;
+  confirmDescription: string;
+  primary?: boolean;
+};
+
+const ideaClosedStates = ['convertida_proyecto', 'convertida_oportunidad', 'descartada', 'archivada'];
+
+function getConversionActions(entity: EntityKey, record: EntityRecord): ConversionActionConfig[] {
+  if (entity === 'ideas') {
+    const status = String(record.estado ?? '').toLowerCase();
+
+    if (ideaClosedStates.includes(status)) {
+      return [];
+    }
+
+    const title = recordTitle(record, 'ideas');
+
+    return [
+      {
+        action: 'convert_idea_to_project',
+        confirmDescription: `Se creará un proyecto a partir de "${title}" con su cliente y trazabilidad de origen. La idea quedará como convertida.`,
+        confirmTitle: 'Convertir idea en proyecto',
+        icon: Repeat2,
+        kind: 'confirm',
+        label: 'Convertir en proyecto'
+      },
+      {
+        action: 'convert_idea_to_opportunity',
+        confirmDescription: `Se creará una oportunidad comercial a partir de "${title}" con su cliente y trazabilidad de origen. La idea quedará como convertida.`,
+        confirmTitle: 'Convertir idea en oportunidad',
+        icon: Repeat2,
+        kind: 'confirm',
+        label: 'Convertir en oportunidad'
+      }
+    ];
+  }
+
+  if (entity === 'opportunities') {
+    const status = String(record.estado ?? '').toLowerCase();
+    const hasProject = String(record.proyecto_id ?? '').trim().length > 0;
+
+    if (status === 'ganada' && !hasProject) {
+      return [
+        {
+          action: 'create_project_from_opportunity',
+          confirmDescription: `Se creará el proyecto de entrega para "${recordTitle(record, 'opportunities')}" heredando cliente y modalidad de facturación.`,
+          confirmTitle: 'Crear proyecto desde oportunidad',
+          icon: BriefcaseBusiness,
+          kind: 'confirm',
+          label: 'Crear proyecto',
+          primary: true
+        }
+      ];
+    }
+
+    return [];
+  }
+
+  if (entity === 'projects') {
+    const status = String(record.estado ?? '').toLowerCase();
+
+    if (status === 'cerrado' || status === 'cancelado') {
+      return [];
+    }
+
+    return [
+      {
+        action: 'close_project',
+        confirmDescription: '',
+        confirmTitle: 'Cerrar proyecto',
+        icon: FlagTriangleRight,
+        kind: 'close-project',
+        label: 'Cerrar proyecto'
+      }
+    ];
+  }
+
+  return [];
+}
+
 function buildRelationOptions(relation: RelationKey, records: EntityRecord[]) {
   const relationConfig = relationConfigs[relation];
 
@@ -1403,6 +1494,7 @@ function DocumentsSection({ links }: { links: DocumentLink[] }) {
 function EntityWorkspace({
   config,
   entity,
+  onConvert,
   onDelete,
   onEdit,
   onOpenRecord,
@@ -1416,6 +1508,7 @@ function EntityWorkspace({
 }: {
   config: EntityPageConfig;
   entity: EntityKey;
+  onConvert: (item: ConversionActionConfig) => void;
   onDelete: () => void;
   onEdit: (record: EntityRecord) => void;
   onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
@@ -1514,6 +1607,26 @@ function EntityWorkspace({
                 disabled={Boolean(workspaceAction) || saving}
                 key={item.action}
                 onClick={() => onWorkspaceAction(item.action)}
+                type="button"
+              >
+                {workspaceAction === item.action ? (
+                  <Loader2 aria-hidden="true" className="spin-icon" size={14} />
+                ) : (
+                  <ActionIcon aria-hidden="true" size={14} />
+                )}
+                {workspaceAction === item.action ? 'Procesando' : item.label}
+              </button>
+            );
+          })}
+          {getConversionActions(entity, record).map((item) => {
+            const ActionIcon = item.icon;
+
+            return (
+              <button
+                className={item.primary ? 'button button-primary' : 'button button-secondary'}
+                disabled={Boolean(workspaceAction) || saving}
+                key={item.action}
+                onClick={() => onConvert(item)}
                 type="button"
               >
                 {workspaceAction === item.action ? (
@@ -1646,6 +1759,8 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [workspaceAction, setWorkspaceAction] = useState<WorkspaceAction | null>(null);
   const [workspaceMessage, setWorkspaceMessage] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [pendingConversion, setPendingConversion] = useState<ConversionActionConfig | null>(null);
+  const [closingProject, setClosingProject] = useState(false);
 
   const relationKeys = useMemo(
     () =>
@@ -1874,6 +1989,66 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       setError(
         workspaceError instanceof Error ? workspaceError.message : 'No se pudo ejecutar la acción.'
       );
+    } finally {
+      setWorkspaceAction(null);
+    }
+  }
+
+  function handleConvert(item: ConversionActionConfig) {
+    if (item.kind === 'close-project') {
+      setClosingProject(true);
+
+      return;
+    }
+
+    setPendingConversion(item);
+  }
+
+  async function runConversion(action: WorkspaceAction, payload?: Record<string, unknown>) {
+    if (!currentSelectedId) {
+      return;
+    }
+
+    setWorkspaceAction(action);
+    setWorkspaceMessage(null);
+    setError(null);
+
+    try {
+      const result = await runWorkspaceAction({
+        action,
+        entity,
+        id: currentSelectedId,
+        payload
+      });
+
+      if (result.record) {
+        const nextId = recordId(result.record, config);
+
+        setRecords((current) =>
+          current.map((record) =>
+            recordId(record, config) === nextId ? (result.record as EntityRecord) : record
+          )
+        );
+      }
+
+      setPendingConversion(null);
+      setClosingProject(false);
+
+      if (result.created && entityLabels[result.created.entity]) {
+        navigate(entityRecordPath(result.created.entity, result.created.record));
+      } else if (action === 'close_project') {
+        setWorkspaceMessage('Proyecto cerrado. Resultado y aprendizaje registrados.');
+      } else {
+        setWorkspaceMessage('Acción completada');
+      }
+    } catch (conversionError) {
+      setError(
+        conversionError instanceof Error
+          ? conversionError.message
+          : 'No se pudo completar la conversión.'
+      );
+      setPendingConversion(null);
+      setClosingProject(false);
     } finally {
       setWorkspaceAction(null);
     }
@@ -2136,6 +2311,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
             <EntityWorkspace
               config={config}
               entity={entity}
+              onConvert={handleConvert}
               onDelete={() => setConfirmingDelete(true)}
               onEdit={openEditForm}
               onOpenRecord={openConnectedRecord}
@@ -2266,7 +2442,31 @@ export function EntityPage({ entity, route }: EntityPageProps) {
         onConfirm={() => void handleDelete()}
         open={confirmingDelete}
         pending={saving}
+        pendingLabel="Archivando…"
         title={`Archivar ${entityLabels[entity].singular.toLowerCase()}`}
+      />
+
+      {pendingConversion ? (
+        <ConfirmDialog
+          confirmLabel={pendingConversion.label}
+          description={pendingConversion.confirmDescription}
+          onCancel={() => setPendingConversion(null)}
+          onConfirm={() => void runConversion(pendingConversion.action)}
+          open
+          pending={Boolean(workspaceAction)}
+          title={pendingConversion.confirmTitle}
+          tone="primary"
+        />
+      ) : null}
+
+      <CloseProjectDialog
+        onCancel={() => setClosingProject(false)}
+        onSubmit={(payload) =>
+          void runConversion('close_project', payload as unknown as Record<string, unknown>)
+        }
+        open={closingProject}
+        pending={Boolean(workspaceAction)}
+        projectTitle={selectedRecord ? recordTitle(selectedRecord, entity) : ''}
       />
     </section>
   );

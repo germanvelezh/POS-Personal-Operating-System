@@ -2950,3 +2950,202 @@ a:focus-visible {
   white-space: nowrap;
   border: 0;
 }
+
+/* ---------------------------------------------------------------------------
+   Executive polish layer: numeric discipline, density, motion, focus.
+   Applies over the base system without changing tokens or palette.
+--------------------------------------------------------------------------- */
+
+.metric-card strong,
+.data-row,
+.panel-total strong,
+.pipeline-column-total,
+.entity-count strong,
+.funnel-row b,
+.funnel-row span,
+.idea-status-count,
+.connection-card-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-card strong {
+  font-weight: 680;
+}
+
+.module-title-block h1,
+.hero-row h1 {
+  font-weight: 700;
+}
+
+.panel-header h2 {
+  font-weight: 680;
+}
+
+.entity-workspace-kicker,
+.data-head span,
+.nav-group-label {
+  letter-spacing: 0.07em;
+}
+
+.data-head {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.entity-row {
+  min-height: 44px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.entity-row:hover {
+  background: var(--surface-soft);
+}
+
+.button,
+.segment-tab,
+.quick-action,
+.entity-workspace-menu-item,
+.command-palette-item,
+.connection-open-button,
+.pipeline-open-button {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease,
+    color 140ms ease;
+}
+
+.button:active,
+.segment-tab:active,
+.quick-action:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.connection-card,
+.pipeline-card,
+.task-board-card {
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.connection-card:hover,
+.pipeline-card:hover,
+.task-board-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+  transform: translateY(-1px);
+}
+
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-backdrop {
+  animation: overlay-fade-in 150ms ease-out;
+}
+
+.quick-modal,
+.command-palette,
+.confirm-dialog,
+.close-project-dialog {
+  animation: overlay-scale-in 170ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes loading-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.entity-empty:has(.spin-icon) {
+  animation: loading-pulse 1.6s ease-in-out infinite;
+}
+
+.entity-empty {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  padding: 34px 18px;
+}
+
+.entity-empty .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--blue);
+  font-weight: 650;
+  padding: 0 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.entity-empty .link-button:hover {
+  border-color: var(--border-strong);
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+.entity-row:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.entity-row:focus-visible {
+  outline-offset: -2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .quick-modal,
+  .command-palette,
+  .confirm-dialog,
+  .close-project-dialog,
+  .entity-empty:has(.spin-icon) {
+    animation: none;
+  }
+
+  .connection-card:hover,
+  .pipeline-card:hover,
+  .task-board-card:hover,
+  .button:hover,
+  .quick-action:hover,
+  .shortcut-grid button:hover,
+  .segment-tab:hover {
+    transform: none;
+  }
+}

@@ -208,6 +208,7 @@ describe('dashboard HTTP handler', () => {
         openOpportunities: 2,
         overdueInvoices: 1,
         overdueInvoiceValue: 500,
+        overdueTasks: 1,
         redProjects: 1,
         tasksThisWeek: 1
       },

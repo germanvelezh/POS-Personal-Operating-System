@@ -518,6 +518,7 @@ function buildDashboardPayload(
           (sum, invoice) => sum + asNumber(invoice.valor),
           0
         ),
+        overdueTasks: overdueTasks.length,
         redProjects: projectTraffic.rojo,
         tasksThisWeek: tasksThisWeek.length
       },

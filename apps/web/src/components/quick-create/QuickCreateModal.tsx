@@ -1,6 +1,8 @@
 import {
   BriefcaseBusiness,
   CheckSquare,
+  CircleAlert,
+  Contact,
   FileText,
   Lightbulb,
   ReceiptText,
@@ -19,11 +21,25 @@ const quickCreateActions = [
     to: '/ideas?new=1'
   },
   {
+    label: 'Nueva necesidad',
+    detail: 'Registra un dolor detectado y su evidencia.',
+    icon: CircleAlert,
+    tone: 'amber',
+    to: '/needs?new=1'
+  },
+  {
     label: 'Nuevo cliente',
     detail: 'Crea ficha 360 y carpeta Drive.',
     icon: UserRound,
     tone: 'blue',
     to: '/clients?new=1'
+  },
+  {
+    label: 'Nuevo contacto',
+    detail: 'Vincula una persona a su cliente.',
+    icon: Contact,
+    tone: 'blue',
+    to: '/contacts?new=1'
   },
   {
     label: 'Nuevo proyecto',

@@ -42,12 +42,21 @@ function getConnectionGroup(
 
 function clientConnectionGroups(record: EntityRecord, relatedRecords: RelatedRecords) {
   const clientId = record.cliente_id;
+  const contacts = (relatedRecords.contacts ?? []).filter((contact) =>
+    sameId(contact, 'cliente_id', clientId)
+  );
   const projects = (relatedRecords.projects ?? []).filter((project) =>
     sameId(project, 'cliente_id', clientId)
   );
   const projectIds = new Set(projects.map((project) => String(project.proyecto_id ?? '')));
   const ideas = (relatedRecords.ideas ?? []).filter((idea) =>
     sameId(idea, 'cliente_id', clientId)
+  );
+  const needs = (relatedRecords.needs ?? []).filter((need) =>
+    sameId(need, 'cliente_id', clientId)
+  );
+  const research = (relatedRecords.research ?? []).filter((item) =>
+    sameId(item, 'cliente_id', clientId)
   );
   const opportunities = (relatedRecords.opportunities ?? []).filter((opportunity) =>
     sameId(opportunity, 'cliente_id', clientId)
@@ -61,8 +70,21 @@ function clientConnectionGroups(record: EntityRecord, relatedRecords: RelatedRec
       (sameId(task, 'cliente_id', clientId) ||
         projectIds.has(String(task.proyecto_id ?? '')))
   );
+  const results = (relatedRecords.results ?? []).filter((result) =>
+    sameId(result, 'cliente_id', clientId)
+  );
+  const learnings = (relatedRecords.learnings ?? []).filter(
+    (learning) =>
+      sameId(learning, 'origen', 'cliente') && sameId(learning, 'origen_id', clientId)
+  );
 
   return [
+    getConnectionGroup(
+      'contacts',
+      contacts,
+      'Personas de contacto del cliente con rol e influencia.',
+      'Este cliente todavía no tiene contactos registrados.'
+    ),
     getConnectionGroup(
       'projects',
       projects,
@@ -74,6 +96,18 @@ function clientConnectionGroups(record: EntityRecord, relatedRecords: RelatedRec
       ideas,
       'Ideas nacidas desde el cliente o asociadas a su operación.',
       'Este cliente todavía no tiene ideas asociadas.'
+    ),
+    getConnectionGroup(
+      'needs',
+      needs,
+      'Necesidades y dolores detectados en este cliente.',
+      'Este cliente todavía no tiene necesidades registradas.'
+    ),
+    getConnectionGroup(
+      'research',
+      research,
+      'Investigaciones realizadas sobre este cliente o su mercado.',
+      'Este cliente todavía no tiene investigaciones.'
     ),
     getConnectionGroup(
       'opportunities',
@@ -92,6 +126,18 @@ function clientConnectionGroups(record: EntityRecord, relatedRecords: RelatedRec
       tasks,
       'Tareas abiertas de los proyectos de este cliente.',
       'No hay tareas abiertas conectadas a este cliente.'
+    ),
+    getConnectionGroup(
+      'results',
+      results,
+      'Resultados medidos sobre proyectos y trabajo con este cliente.',
+      'Este cliente todavía no tiene resultados registrados.'
+    ),
+    getConnectionGroup(
+      'learnings',
+      learnings,
+      'Aprendizajes capturados desde la relación con este cliente.',
+      'Este cliente todavía no tiene aprendizajes registrados.'
     )
   ];
 }

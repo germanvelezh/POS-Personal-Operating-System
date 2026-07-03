@@ -1,5 +1,5 @@
 import { Save, X } from 'lucide-react';
-import { FormEvent } from 'react';
+import { FormEvent, Fragment } from 'react';
 
 import type { EntityPageConfig, FieldConfig, RelationKey } from '../../entities/meta';
 
@@ -111,15 +111,24 @@ export function EntityFormPanel({
       </div>
 
       <div className="entity-form-grid">
-        {config.fields.map((field) => (
-          <EntityField
-            field={field}
-            key={field.name}
-            onChange={onFieldChange}
-            options={field.relation ? relationOptions[field.relation] : undefined}
-            value={formValues[field.name] ?? ''}
-          />
-        ))}
+        {config.fields.map((field, index) => {
+          const previousGroup = config.fields[index - 1]?.group;
+          const showGroupLabel = Boolean(field.group) && field.group !== previousGroup;
+
+          return (
+            <Fragment key={field.name}>
+              {showGroupLabel ? (
+                <p className="entity-form-group-label">{field.group}</p>
+              ) : null}
+              <EntityField
+                field={field}
+                onChange={onFieldChange}
+                options={field.relation ? relationOptions[field.relation] : undefined}
+                value={formValues[field.name] ?? ''}
+              />
+            </Fragment>
+          );
+        })}
       </div>
 
       <div className="entity-form-actions">

@@ -1,14 +1,22 @@
 import {
-  BarChart3,
+  Banknote,
   Bot,
   BriefcaseBusiness,
+  CheckCheck,
+  CircleAlert,
+  Contact,
+  FileSignature,
   FileText,
+  FlaskConical,
   Gauge,
+  GraduationCap,
   Lightbulb,
   ReceiptText,
+  ScrollText,
   SearchCheck,
   Settings,
   SquareKanban,
+  Trophy,
   UsersRound
 } from 'lucide-react';
 
@@ -17,8 +25,8 @@ export type NavItem = {
   ariaLabel?: string;
   path: string;
   description: string;
+  group: string;
   icon: typeof Gauge;
-  sections: string[];
 };
 
 export const navItems: NavItem[] = [
@@ -26,78 +34,134 @@ export const navItems: NavItem[] = [
     label: 'Dashboard',
     path: '/',
     description: 'KPIs, alertas, prioridades y accesos rápidos.',
-    icon: Gauge,
-    sections: ['Prioridades', 'Alertas', 'Funnel', 'Facturación']
+    group: 'Comando',
+    icon: Gauge
   },
   {
     label: 'Clientes',
     path: '/clients',
     description: 'Clientes externos y cliente interno Germán / Startup Interna.',
-    icon: UsersRound,
-    sections: ['Todos', 'Prospectos', 'Activos', 'Inactivos', 'Cliente interno']
+    group: 'Base',
+    icon: UsersRound
+  },
+  {
+    label: 'Contactos',
+    path: '/contacts',
+    description: 'Personas de cada cliente con rol, influencia y relación.',
+    group: 'Base',
+    icon: Contact
   },
   {
     label: 'Ideas',
     path: '/ideas',
     description: 'Pipeline de ideas desde captura hasta conversión o descarte.',
-    icon: Lightbulb,
-    sections: ['Capturadas', 'En revisión', 'En investigación', 'Priorizadas']
+    group: 'Descubrimiento',
+    icon: Lightbulb
   },
   {
-    label: 'Proyectos',
-    path: '/projects',
-    description: 'Proyectos activos, planeados, bloqueados y cerrados.',
-    icon: SquareKanban,
-    sections: ['Activos', 'Planeados', 'Bloqueados', 'Por semáforo']
-  },
-  {
-    label: 'Tareas',
-    path: '/tasks',
-    description: 'Pendientes por fecha, estado, prioridad y proyecto.',
-    icon: SearchCheck,
-    sections: ['Vencidas', 'Hoy', 'Esta semana', 'Bloqueadas']
-  },
-  {
-    label: 'Oportunidades',
-    path: '/opportunities',
-    description: 'Pipeline comercial, negociación y oportunidades ganadas.',
-    icon: BriefcaseBusiness,
-    sections: ['Pipeline', 'Calificadas', 'Negociación', 'Ganadas']
-  },
-  {
-    label: 'Facturas',
-    path: '/invoices',
-    description: 'Control documental de facturas y pagos.',
-    icon: ReceiptText,
-    sections: ['Por facturar', 'Borradores', 'Vencidas', 'Pagadas']
+    label: 'Necesidades',
+    path: '/needs',
+    description: 'Dolores detectados antes de convertirse en ideas u oportunidades.',
+    group: 'Descubrimiento',
+    icon: CircleAlert
   },
   {
     label: 'Investigaciones',
     path: '/research',
     description: 'Investigaciones asociadas a ideas, clientes o proyectos.',
-    icon: BarChart3,
-    sections: ['Pendientes', 'En curso', 'Completas', 'Requieren validación']
+    group: 'Descubrimiento',
+    icon: FlaskConical
+  },
+  {
+    label: 'Validaciones',
+    path: '/validations',
+    description: 'Hipótesis validadas con método, resultado y decisión.',
+    group: 'Descubrimiento',
+    icon: CheckCheck
+  },
+  {
+    label: 'Oportunidades',
+    path: '/opportunities',
+    description: 'Pipeline comercial, negociación y oportunidades ganadas.',
+    group: 'Comercial',
+    icon: BriefcaseBusiness
+  },
+  {
+    label: 'Propuestas',
+    path: '/proposals',
+    description: 'Propuestas comerciales con alcance, precio y estado.',
+    group: 'Comercial',
+    icon: FileSignature
+  },
+  {
+    label: 'Contratos',
+    path: '/contracts',
+    description: 'Contratos con vigencia, condiciones de pago y documentos.',
+    group: 'Comercial',
+    icon: ScrollText
+  },
+  {
+    label: 'Proyectos',
+    path: '/projects',
+    description: 'Proyectos activos, planeados, bloqueados y cerrados.',
+    group: 'Entrega',
+    icon: SquareKanban
+  },
+  {
+    label: 'Tareas',
+    path: '/tasks',
+    description: 'Pendientes por fecha, estado, prioridad y proyecto.',
+    group: 'Entrega',
+    icon: SearchCheck
+  },
+  {
+    label: 'Facturas',
+    path: '/invoices',
+    description: 'Control documental de facturas y pagos.',
+    group: 'Finanzas',
+    icon: ReceiptText
+  },
+  {
+    label: 'Pagos',
+    path: '/payments',
+    description: 'Pagos aplicados a facturas con soporte y método.',
+    group: 'Finanzas',
+    icon: Banknote
+  },
+  {
+    label: 'Resultados',
+    path: '/results',
+    description: 'Resultados medidos por proyecto, cliente, idea u oportunidad.',
+    group: 'Conocimiento',
+    icon: Trophy
+  },
+  {
+    label: 'Aprendizajes',
+    path: '/learnings',
+    description: 'Aprendizajes capturados desde proyectos, ideas y clientes.',
+    group: 'Conocimiento',
+    icon: GraduationCap
   },
   {
     label: 'Documentos',
     path: '/documents',
     description: 'Briefs, investigaciones, facturas y reportes generados.',
-    icon: FileText,
-    sections: ['Briefs', 'Investigaciones', 'Facturas', 'Reportes']
+    group: 'Sistema',
+    icon: FileText
   },
   {
     label: 'Automatizaciones',
     path: '/automations',
     description: 'Acciones manuales para recalcular y generar reportes.',
-    icon: Bot,
-    sections: ['Reporte semanal', 'Scores', 'Semáforos', 'Vencidos']
+    group: 'Sistema',
+    icon: Bot
   },
   {
     label: 'Configuración',
     ariaLabel: 'Configuracion',
     path: '/settings',
     description: 'Conexión Google, Sheet maestro, Drive, templates y diagnóstico.',
-    icon: Settings,
-    sections: ['Google', 'Inicialización', 'Templates', 'Diagnóstico']
+    group: 'Sistema',
+    icon: Settings
   }
 ];

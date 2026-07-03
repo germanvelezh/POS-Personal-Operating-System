@@ -1,10 +1,20 @@
 import {
+  Banknote,
   BriefcaseBusiness,
+  CheckCheck,
+  CircleAlert,
+  Contact,
   FilePlus2,
+  FileSignature,
+  FlaskConical,
+  GraduationCap,
   Lightbulb,
   ListChecks,
+  Milestone,
   ReceiptText,
+  ScrollText,
   SquareKanban,
+  Trophy,
   UsersRound
 } from 'lucide-react';
 
@@ -13,7 +23,7 @@ import type { EntityKey, EntityRecord } from '../services/entities';
 import { entityPageConfigs, relationConfigs } from './configs';
 
 export type FieldType = 'date' | 'email' | 'number' | 'select' | 'tel' | 'text' | 'textarea' | 'url';
-export type RelationKey = 'clients' | 'projects';
+export type RelationKey = 'clients' | 'invoices' | 'opportunities' | 'projects';
 
 export type FieldConfig = {
   group?: string;
@@ -38,13 +48,14 @@ export type ViewConfig = {
 };
 
 export type EntityPageConfig = {
+  canArchive?: boolean;
   columns: ColumnConfig[];
   defaultValues: Record<string, string>;
   entity: EntityKey;
   fields: FieldConfig[];
   idField: string;
   linkFields: Array<{ field: string; label: string }>;
-  statusField: string;
+  statusField?: string;
   titleField: string;
   views: ViewConfig[];
 };
@@ -53,44 +64,72 @@ export type RelatedRecords = Partial<Record<EntityKey, EntityRecord[]>>;
 
 export const entityLabels: Record<EntityKey, { label: string; singular: string; path: string }> = {
   clients: { label: 'Clientes', path: '/clients', singular: 'Cliente' },
+  contacts: { label: 'Contactos', path: '/contacts', singular: 'Contacto' },
+  contracts: { label: 'Contratos', path: '/contracts', singular: 'Contrato' },
   ideas: { label: 'Ideas', path: '/ideas', singular: 'Idea' },
   invoices: { label: 'Facturas', path: '/invoices', singular: 'Factura' },
+  learnings: { label: 'Aprendizajes', path: '/learnings', singular: 'Aprendizaje' },
+  milestones: { label: 'Hitos', path: '/projects', singular: 'Hito' },
+  needs: { label: 'Necesidades', path: '/needs', singular: 'Necesidad' },
   opportunities: {
     label: 'Oportunidades',
     path: '/opportunities',
     singular: 'Oportunidad'
   },
+  payments: { label: 'Pagos', path: '/payments', singular: 'Pago' },
   projects: { label: 'Proyectos', path: '/projects', singular: 'Proyecto' },
-  tasks: { label: 'Tareas', path: '/tasks', singular: 'Tarea' }
+  proposals: { label: 'Propuestas', path: '/proposals', singular: 'Propuesta' },
+  research: { label: 'Investigaciones', path: '/research', singular: 'Investigación' },
+  results: { label: 'Resultados', path: '/results', singular: 'Resultado' },
+  tasks: { label: 'Tareas', path: '/tasks', singular: 'Tarea' },
+  validations: { label: 'Validaciones', path: '/validations', singular: 'Validación' }
 };
 
-export const archiveStates: Record<EntityKey, string> = {
+export const archiveStates: Partial<Record<EntityKey, string>> = {
   clients: 'inactivo',
+  contracts: 'cancelado',
   ideas: 'archivada',
   invoices: 'cancelada',
+  milestones: 'cancelado',
+  needs: 'descartada',
   opportunities: 'pausada',
   projects: 'cancelado',
+  proposals: 'rechazada',
+  research: 'archivada',
   tasks: 'cancelada'
 };
 
 export const entityIcons: Record<EntityKey, typeof FilePlus2> = {
   clients: UsersRound,
+  contacts: Contact,
+  contracts: ScrollText,
   ideas: Lightbulb,
   invoices: ReceiptText,
+  learnings: GraduationCap,
+  milestones: Milestone,
+  needs: CircleAlert,
   opportunities: BriefcaseBusiness,
+  payments: Banknote,
   projects: SquareKanban,
-  tasks: ListChecks
+  proposals: FileSignature,
+  research: FlaskConical,
+  results: Trophy,
+  tasks: ListChecks,
+  validations: CheckCheck
 };
 
 export const numberFieldNames = new Set([
   'dinero_potencial',
   'esfuerzo',
   'impacto',
+  'precio',
   'probabilidad',
   'score_prioridad',
   'urgencia',
   'valor',
-  'valor_estimado'
+  'valor_estimado',
+  'valor_facturable',
+  'valor_pagado'
 ]);
 
 export function humanize(value: unknown) {
@@ -199,7 +238,7 @@ export function recordTitle(record: EntityRecord, entity: EntityKey) {
 export function recordStatus(record: EntityRecord, entity: EntityKey) {
   const config = entityPageConfigs[entity];
 
-  return record[config.statusField];
+  return config.statusField ? record[config.statusField] : undefined;
 }
 
 export function entityRecordPath(entity: EntityKey, record: EntityRecord) {

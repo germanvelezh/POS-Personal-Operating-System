@@ -1606,4 +1606,126 @@ describe('Startup OS Personal shell', () => {
     expect(payload?.resultado?.tipo).toBe('operativo');
     expect(payload?.aprendizaje?.descripcion).toBe('Aprendimos a validar antes de construir');
   });
+
+  it('loads and creates needs from the CRUD API', async () => {
+    const user = userEvent.setup();
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', estado: 'activo', nombre: 'Acme SAS' }],
+      needs: [
+        {
+          cliente_id: 'CLI-1',
+          descripcion: 'Automatizar reportes',
+          estado: 'nueva',
+          necesidad_id: 'NEC-1'
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/needs' && init?.method === 'POST') {
+        expect(JSON.parse(String(init.body))).toMatchObject({
+          descripcion: 'Necesitamos onboarding guiado',
+          estado: 'nueva'
+        });
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'needs',
+            record: {
+              cliente_id: 'CLI-1',
+              descripcion: 'Necesitamos onboarding guiado',
+              estado: 'nueva',
+              necesidad_id: 'NEC-2'
+            }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/needs');
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Necesidades' })).toBeInTheDocument();
+    expect(await screen.findByText('Automatizar reportes')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: /^Crear$/i })[0] as HTMLElement);
+    await user.type(screen.getByLabelText('Descripción'), 'Necesitamos onboarding guiado');
+    await user.click(screen.getByRole('button', { name: /Guardar/i }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/needs',
+      expect.objectContaining({
+        credentials: 'include',
+        method: 'POST'
+      })
+    );
+    expect((await screen.findAllByText('Necesitamos onboarding guiado')).length).toBeGreaterThan(0);
+  });
+
+  it('hides the archive action for payments', async () => {
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        payments: [
+          {
+            cliente_id: 'CLI-1',
+            factura_id: 'FAC-1',
+            fecha_pago: '2026-07-01',
+            moneda: 'COP',
+            pago_id: 'PAG-1',
+            valor_pagado: 2500000
+          }
+        ]
+      })
+    );
+    window.history.pushState({}, '', '/payments/PAG-1');
+
+    render(<App />);
+
+    expect(await screen.findByText('Detalle conectado')).toBeInTheDocument();
+    expect(screen.getAllByText('PAG-1').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Archivar/i })).not.toBeInTheDocument();
+  });
+
+  it('shows contacts and needs in the client 360 workspace', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        clients: [{ cliente_id: 'CLI-1', estado: 'activo', nombre: 'Acme SAS' }],
+        contacts: [
+          { cargo: 'CTO', cliente_id: 'CLI-1', contacto_id: 'CON-1', nombre: 'Laura Gómez' }
+        ],
+        needs: [
+          {
+            cliente_id: 'CLI-1',
+            descripcion: 'Automatizar reportes',
+            estado: 'nueva',
+            necesidad_id: 'NEC-1'
+          }
+        ]
+      })
+    );
+    window.history.pushState({}, '', '/clients/CLI-1');
+
+    render(<App />);
+
+    expect(await screen.findByText('Ficha 360 del cliente')).toBeInTheDocument();
+
+    const contactsButton = await screen.findByRole('button', { name: /Contactos 1/i });
+
+    expect(await screen.findByRole('button', { name: /Necesidades 1/i })).toBeInTheDocument();
+
+    await user.click(contactsButton);
+
+    expect(await screen.findByText('Laura Gómez')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Necesidades 1/i }));
+
+    expect(await screen.findByText('Automatizar reportes')).toBeInTheDocument();
+  });
 });

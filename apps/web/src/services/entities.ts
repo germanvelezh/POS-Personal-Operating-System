@@ -1,10 +1,20 @@
 export type EntityKey =
   | 'clients'
+  | 'contacts'
   | 'ideas'
-  | 'projects'
-  | 'tasks'
+  | 'needs'
+  | 'research'
+  | 'validations'
   | 'opportunities'
-  | 'invoices';
+  | 'proposals'
+  | 'contracts'
+  | 'projects'
+  | 'milestones'
+  | 'tasks'
+  | 'invoices'
+  | 'payments'
+  | 'results'
+  | 'learnings';
 
 export type EntityRecord = Record<string, string | number | boolean | null | undefined>;
 

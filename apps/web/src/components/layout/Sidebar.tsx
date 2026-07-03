@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ChevronDown, Cloud, CloudOff, Grid2X2, UserRound } from 'lucide-react';
 
@@ -58,22 +59,25 @@ export function Sidebar({ googleStatus, googleStatusLoading }: SidebarProps) {
       </div>
 
       <nav className="nav-list">
-        {navItems.map((item) => {
+        {navItems.map((item, index) => {
           const Icon = item.icon;
+          const showGroupLabel = index === 0 || navItems[index - 1]?.group !== item.group;
 
           return (
-            <NavLink
-              aria-label={item.ariaLabel ?? item.label}
-              className={({ isActive }) =>
-                isActive ? 'nav-link nav-link-active' : 'nav-link'
-              }
-              end={item.path === '/'}
-              key={item.path}
-              to={item.path}
-            >
-              <Icon aria-hidden="true" size={17} strokeWidth={1.9} />
-              <span>{item.label}</span>
-            </NavLink>
+            <Fragment key={item.path}>
+              {showGroupLabel ? <p className="nav-group-label">{item.group}</p> : null}
+              <NavLink
+                aria-label={item.ariaLabel ?? item.label}
+                className={({ isActive }) =>
+                  isActive ? 'nav-link nav-link-active' : 'nav-link'
+                }
+                end={item.path === '/'}
+                to={item.path}
+              >
+                <Icon aria-hidden="true" size={17} strokeWidth={1.9} />
+                <span>{item.label}</span>
+              </NavLink>
+            </Fragment>
           );
         })}
       </nav>

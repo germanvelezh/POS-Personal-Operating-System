@@ -11,11 +11,20 @@ import { entityLabels, entityRecordPath, recordTitle } from '../../entities/meta
 
 const paletteEntities: EntityKey[] = [
   'clients',
+  'contacts',
   'ideas',
+  'needs',
+  'research',
+  'validations',
+  'opportunities',
+  'proposals',
+  'contracts',
   'projects',
   'tasks',
-  'opportunities',
-  'invoices'
+  'invoices',
+  'payments',
+  'results',
+  'learnings'
 ];
 
 type PaletteCommand = {

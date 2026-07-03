@@ -15,6 +15,25 @@ export const relationConfigs: Record<RelationKey, RelationConfig> = {
     idField: 'cliente_id',
     titleField: 'nombre'
   },
+  invoices: {
+    allowedStatuses: ['facturada', 'pagada_parcialmente', 'vencida'],
+    entity: 'invoices',
+    idField: 'factura_id',
+    titleField: 'concepto'
+  },
+  opportunities: {
+    allowedStatuses: [
+      'nueva',
+      'calificada',
+      'en_descubrimiento',
+      'propuesta_pendiente',
+      'propuesta_enviada',
+      'negociacion'
+    ],
+    entity: 'opportunities',
+    idField: 'oportunidad_id',
+    titleField: 'titulo'
+  },
   projects: {
     allowedStatuses: ['activo', 'planeado', 'bloqueado', 'en_revision', 'en_pausa'],
     entity: 'projects',
@@ -78,8 +97,47 @@ export const statusOptions = {
     { label: 'Pagada', value: 'pagada' },
     { label: 'Vencida', value: 'vencida' },
     { label: 'Cancelada', value: 'cancelada' }
+  ],
+  needs: [
+    { label: 'Nueva', value: 'nueva' },
+    { label: 'En análisis', value: 'en_analisis' },
+    { label: 'Convertida idea', value: 'convertida_idea' },
+    { label: 'Convertida oportunidad', value: 'convertida_oportunidad' },
+    { label: 'Convertida tarea', value: 'convertida_tarea' },
+    { label: 'Convertida proyecto', value: 'convertida_proyecto' },
+    { label: 'Descartada', value: 'descartada' }
+  ],
+  research: [
+    { label: 'Pendiente', value: 'pendiente' },
+    { label: 'En curso', value: 'en_curso' },
+    { label: 'Completa', value: 'completa' },
+    { label: 'Requiere validación', value: 'requiere_validacion' },
+    { label: 'Archivada', value: 'archivada' }
+  ],
+  proposals: [
+    { label: 'Borrador', value: 'borrador' },
+    { label: 'En revisión', value: 'en_revision' },
+    { label: 'Aprobada internamente', value: 'aprobada_internamente' },
+    { label: 'Enviada', value: 'enviada' },
+    { label: 'Aceptada', value: 'aceptada' },
+    { label: 'Rechazada', value: 'rechazada' },
+    { label: 'Vencida', value: 'vencida' }
+  ],
+  contracts: [
+    { label: 'Borrador', value: 'borrador' },
+    { label: 'Activo', value: 'activo' },
+    { label: 'Vencido', value: 'vencido' },
+    { label: 'Terminado', value: 'terminado' },
+    { label: 'Cancelado', value: 'cancelado' }
+  ],
+  milestones: [
+    { label: 'Pendiente', value: 'pendiente' },
+    { label: 'En progreso', value: 'en_progreso' },
+    { label: 'Cumplido', value: 'cumplido' },
+    { label: 'Vencido', value: 'vencido' },
+    { label: 'Cancelado', value: 'cancelado' }
   ]
-} satisfies Record<EntityKey, Array<{ label: string; value: string }>>;
+} satisfies Partial<Record<EntityKey, Array<{ label: string; value: string }>>>;
 
 export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
   clients: {
@@ -415,16 +473,574 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { label: 'Parciales', status: 'pagada_parcialmente' },
       { label: 'Pagadas', status: 'pagada' }
     ]
+  },
+  contacts: {
+    canArchive: false,
+    columns: [
+      { field: 'nombre', label: 'Contacto' },
+      { field: 'cargo', label: 'Cargo' },
+      { field: 'cliente_id', label: 'Cliente' },
+      { field: 'email', label: 'Email' },
+      { field: 'celular', label: 'Celular' }
+    ],
+    defaultValues: {},
+    entity: 'contacts',
+    fields: [
+      { group: 'Datos básicos', label: 'Nombre', name: 'nombre', required: true },
+      { group: 'Datos básicos', label: 'Cargo', name: 'cargo' },
+      { group: 'Datos básicos', label: 'Email', name: 'email', type: 'email' },
+      { group: 'Datos básicos', label: 'Celular', name: 'celular', type: 'tel' },
+      {
+        group: 'Relaciones',
+        label: 'Cliente',
+        name: 'cliente_id',
+        relation: 'clients',
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Evaluación',
+        label: 'Rol',
+        name: 'rol',
+        options: [
+          { label: 'Decisor', value: 'decisor' },
+          { label: 'Influenciador', value: 'influenciador' },
+          { label: 'Usuario', value: 'usuario' },
+          { label: 'Financiero', value: 'financiero' },
+          { label: 'Legal', value: 'legal' },
+          { label: 'Técnico', value: 'tecnico' },
+          { label: 'Operativo', value: 'operativo' },
+          { label: 'Otro', value: 'otro' }
+        ],
+        type: 'select'
+      },
+      {
+        group: 'Evaluación',
+        label: 'Influencia',
+        name: 'influencia',
+        options: [
+          { label: 'Alta', value: 'alta' },
+          { label: 'Media', value: 'media' },
+          { label: 'Baja', value: 'baja' }
+        ],
+        type: 'select'
+      },
+      {
+        group: 'Evaluación',
+        label: 'Relación',
+        name: 'relacion',
+        options: [
+          { label: 'Fuerte', value: 'fuerte' },
+          { label: 'Normal', value: 'normal' },
+          { label: 'Débil', value: 'debil' }
+        ],
+        type: 'select'
+      },
+      { group: 'Seguimiento', label: 'Notas', name: 'notas', type: 'textarea' }
+    ],
+    idField: 'contacto_id',
+    linkFields: [],
+    titleField: 'nombre',
+    views: [{ label: 'Todos' }]
+  },
+  needs: {
+    columns: [
+      { field: 'descripcion', label: 'Necesidad' },
+      { field: 'estado', label: 'Estado', tone: true },
+      { field: 'urgencia', label: 'Urgencia', type: 'number' },
+      { field: 'impacto', label: 'Impacto', type: 'number' },
+      { field: 'proxima_accion', label: 'Próxima acción' }
+    ],
+    defaultValues: {
+      estado: 'nueva'
+    },
+    entity: 'needs',
+    fields: [
+      {
+        group: 'Datos básicos',
+        label: 'Descripción',
+        name: 'descripcion',
+        required: true,
+        type: 'textarea'
+      },
+      {
+        group: 'Datos básicos',
+        label: 'Estado',
+        name: 'estado',
+        options: statusOptions.needs,
+        required: true,
+        type: 'select'
+      },
+      { group: 'Relaciones', label: 'Cliente', name: 'cliente_id', relation: 'clients', type: 'select' },
+      { group: 'Relaciones', label: 'Proyecto', name: 'proyecto_id', relation: 'projects', type: 'select' },
+      { group: 'Evaluación', label: 'Urgencia', name: 'urgencia', type: 'number' },
+      { group: 'Evaluación', label: 'Impacto', name: 'impacto', type: 'number' },
+      { group: 'Evaluación', label: 'Evidencia', name: 'evidencia', type: 'textarea' },
+      { group: 'Seguimiento', label: 'Próxima acción', name: 'proxima_accion' }
+    ],
+    idField: 'necesidad_id',
+    linkFields: [],
+    statusField: 'estado',
+    titleField: 'descripcion',
+    views: [
+      { label: 'Todas' },
+      { label: 'Nuevas', status: 'nueva' },
+      { label: 'En análisis', status: 'en_analisis' },
+      { label: 'Descartadas', status: 'descartada' }
+    ]
+  },
+  research: {
+    columns: [
+      { field: 'titulo', label: 'Investigación' },
+      { field: 'estado', label: 'Estado', tone: true },
+      { field: 'tipo_origen', label: 'Origen' },
+      { field: 'origen_id', label: 'Origen ID' },
+      { field: 'doc_url', label: 'Doc', type: 'link' }
+    ],
+    defaultValues: {
+      estado: 'pendiente',
+      tipo_origen: 'idea'
+    },
+    entity: 'research',
+    fields: [
+      { group: 'Datos básicos', label: 'Título', name: 'titulo', required: true },
+      {
+        group: 'Datos básicos',
+        label: 'Estado',
+        name: 'estado',
+        options: statusOptions.research,
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Relaciones',
+        label: 'Tipo de origen',
+        name: 'tipo_origen',
+        options: [
+          { label: 'Idea', value: 'idea' },
+          { label: 'Cliente', value: 'cliente' },
+          { label: 'Proyecto', value: 'proyecto' },
+          { label: 'Oportunidad', value: 'oportunidad' },
+          { label: 'Necesidad', value: 'necesidad' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      { group: 'Relaciones', label: 'Origen ID', name: 'origen_id', required: true },
+      { group: 'Relaciones', label: 'Cliente', name: 'cliente_id', relation: 'clients', type: 'select' },
+      { group: 'Evaluación', label: 'Problema', name: 'problema', type: 'textarea' },
+      { group: 'Evaluación', label: 'Hallazgos', name: 'hallazgos', type: 'textarea' },
+      { group: 'Evaluación', label: 'Conclusión', name: 'conclusion', type: 'textarea' },
+      { group: 'Evaluación', label: 'Recomendación', name: 'recomendacion', type: 'textarea' }
+    ],
+    idField: 'investigacion_id',
+    linkFields: [{ field: 'doc_url', label: 'Doc investigación' }],
+    statusField: 'estado',
+    titleField: 'titulo',
+    views: [
+      { label: 'Todas' },
+      { label: 'Pendientes', status: 'pendiente' },
+      { label: 'En curso', status: 'en_curso' },
+      { label: 'Completas', status: 'completa' },
+      { label: 'Requieren validación', status: 'requiere_validacion' }
+    ]
+  },
+  validations: {
+    canArchive: false,
+    columns: [
+      { field: 'hipotesis', label: 'Hipótesis' },
+      { field: 'metodo', label: 'Método' },
+      { field: 'tipo_origen', label: 'Origen' },
+      { field: 'decision', label: 'Decisión', tone: true }
+    ],
+    defaultValues: {
+      metodo: 'entrevista',
+      tipo_origen: 'idea'
+    },
+    entity: 'validations',
+    fields: [
+      {
+        group: 'Datos básicos',
+        label: 'Hipótesis',
+        name: 'hipotesis',
+        required: true,
+        type: 'textarea'
+      },
+      {
+        group: 'Datos básicos',
+        label: 'Método',
+        name: 'metodo',
+        options: [
+          { label: 'Entrevista', value: 'entrevista' },
+          { label: 'Encuesta', value: 'encuesta' },
+          { label: 'Prototipo', value: 'prototipo' },
+          { label: 'Landing page', value: 'landing_page' },
+          { label: 'Cotización', value: 'cotizacion' },
+          { label: 'Prueba interna', value: 'prueba_interna' },
+          { label: 'Prueba cliente', value: 'prueba_cliente' },
+          { label: 'Venta real', value: 'venta_real' },
+          { label: 'Análisis financiero', value: 'analisis_financiero' },
+          { label: 'Revisión técnica', value: 'revision_tecnica' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Relaciones',
+        label: 'Tipo de origen',
+        name: 'tipo_origen',
+        options: [
+          { label: 'Idea', value: 'idea' },
+          { label: 'Investigación', value: 'investigacion' },
+          { label: 'Oportunidad', value: 'oportunidad' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      { group: 'Relaciones', label: 'Origen ID', name: 'origen_id', required: true },
+      { group: 'Evaluación', label: 'Criterio de éxito', name: 'criterio_exito' },
+      { group: 'Evaluación', label: 'Resultado', name: 'resultado', type: 'textarea' },
+      {
+        group: 'Evaluación',
+        label: 'Decisión',
+        name: 'decision',
+        options: [
+          { label: 'Continuar', value: 'continuar' },
+          { label: 'Pausar', value: 'pausar' },
+          { label: 'Descartar', value: 'descartar' },
+          { label: 'Convertir', value: 'convertir' }
+        ],
+        type: 'select'
+      },
+      { group: 'Seguimiento', label: 'Aprendizaje', name: 'aprendizaje', type: 'textarea' },
+      { group: 'Seguimiento', label: 'Evidencia', name: 'evidencia' }
+    ],
+    idField: 'validacion_id',
+    linkFields: [],
+    titleField: 'hipotesis',
+    views: [{ label: 'Todas' }]
+  },
+  proposals: {
+    columns: [
+      { field: 'titulo', label: 'Propuesta' },
+      { field: 'estado', label: 'Estado', tone: true },
+      { field: 'precio', label: 'Precio', type: 'currency' },
+      { field: 'doc_url', label: 'Doc', type: 'link' }
+    ],
+    defaultValues: {
+      estado: 'borrador'
+    },
+    entity: 'proposals',
+    fields: [
+      { group: 'Datos básicos', label: 'Título', name: 'titulo', required: true },
+      {
+        group: 'Datos básicos',
+        label: 'Estado',
+        name: 'estado',
+        options: statusOptions.proposals,
+        required: true,
+        type: 'select'
+      },
+      { group: 'Datos básicos', label: 'Precio', name: 'precio', type: 'number' },
+      { group: 'Datos básicos', label: 'Alcance', name: 'alcance', type: 'textarea' },
+      {
+        group: 'Relaciones',
+        label: 'Cliente',
+        name: 'cliente_id',
+        relation: 'clients',
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Relaciones',
+        label: 'Oportunidad',
+        name: 'oportunidad_id',
+        relation: 'opportunities',
+        type: 'select'
+      },
+      { group: 'Seguimiento', label: 'Cronograma', name: 'cronograma', type: 'textarea' }
+    ],
+    idField: 'propuesta_id',
+    linkFields: [{ field: 'doc_url', label: 'Propuesta Docs' }],
+    statusField: 'estado',
+    titleField: 'titulo',
+    views: [
+      { label: 'Todas' },
+      { label: 'Borradores', status: 'borrador' },
+      { label: 'En revisión', status: 'en_revision' },
+      { label: 'Enviadas', status: 'enviada' },
+      { label: 'Aceptadas', status: 'aceptada' },
+      { label: 'Rechazadas', status: 'rechazada' }
+    ]
+  },
+  contracts: {
+    columns: [
+      { field: 'titulo', label: 'Contrato' },
+      { field: 'estado', label: 'Estado', tone: true },
+      { field: 'vigencia_inicio', label: 'Inicio', type: 'date' },
+      { field: 'vigencia_fin', label: 'Fin', type: 'date' },
+      { field: 'doc_url', label: 'Doc', type: 'link' }
+    ],
+    defaultValues: {
+      estado: 'borrador'
+    },
+    entity: 'contracts',
+    fields: [
+      { group: 'Datos básicos', label: 'Título', name: 'titulo', required: true },
+      {
+        group: 'Datos básicos',
+        label: 'Estado',
+        name: 'estado',
+        options: statusOptions.contracts,
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Relaciones',
+        label: 'Cliente',
+        name: 'cliente_id',
+        relation: 'clients',
+        required: true,
+        type: 'select'
+      },
+      { group: 'Relaciones', label: 'Propuesta ID', name: 'propuesta_id' },
+      { group: 'Seguimiento', label: 'Vigencia inicio', name: 'vigencia_inicio', type: 'date' },
+      { group: 'Seguimiento', label: 'Vigencia fin', name: 'vigencia_fin', type: 'date' },
+      {
+        group: 'Seguimiento',
+        label: 'Condiciones de pago',
+        name: 'condiciones_pago',
+        type: 'textarea'
+      }
+    ],
+    idField: 'contrato_id',
+    linkFields: [{ field: 'doc_url', label: 'Contrato Docs' }],
+    statusField: 'estado',
+    titleField: 'titulo',
+    views: [
+      { label: 'Todos' },
+      { label: 'Borradores', status: 'borrador' },
+      { label: 'Activos', status: 'activo' },
+      { label: 'Vencidos', status: 'vencido' },
+      { label: 'Terminados', status: 'terminado' }
+    ]
+  },
+  milestones: {
+    columns: [
+      { field: 'titulo', label: 'Hito' },
+      { field: 'estado', label: 'Estado', tone: true },
+      { field: 'fecha_compromiso', label: 'Compromiso', type: 'date' },
+      { field: 'proyecto_id', label: 'Proyecto' }
+    ],
+    defaultValues: {
+      estado: 'pendiente'
+    },
+    entity: 'milestones',
+    fields: [
+      { group: 'Datos básicos', label: 'Título', name: 'titulo', required: true },
+      {
+        group: 'Datos básicos',
+        label: 'Estado',
+        name: 'estado',
+        options: statusOptions.milestones,
+        required: true,
+        type: 'select'
+      },
+      { group: 'Datos básicos', label: 'Descripción', name: 'descripcion', type: 'textarea' },
+      {
+        group: 'Relaciones',
+        label: 'Proyecto',
+        name: 'proyecto_id',
+        relation: 'projects',
+        required: true,
+        type: 'select'
+      },
+      { group: 'Seguimiento', label: 'Fecha compromiso', name: 'fecha_compromiso', type: 'date' },
+      { group: 'Seguimiento', label: 'Valor facturable', name: 'valor_facturable', type: 'number' }
+    ],
+    idField: 'hito_id',
+    linkFields: [],
+    statusField: 'estado',
+    titleField: 'titulo',
+    views: [
+      { label: 'Todos' },
+      { label: 'Pendientes', status: 'pendiente' },
+      { label: 'En progreso', status: 'en_progreso' },
+      { label: 'Cumplidos', status: 'cumplido' }
+    ]
+  },
+  payments: {
+    canArchive: false,
+    columns: [
+      { field: 'pago_id', label: 'Pago' },
+      { field: 'factura_id', label: 'Factura' },
+      { field: 'valor_pagado', label: 'Valor', type: 'currency' },
+      { field: 'fecha_pago', label: 'Fecha', type: 'date' }
+    ],
+    defaultValues: {
+      moneda: 'COP'
+    },
+    entity: 'payments',
+    fields: [
+      { group: 'Datos básicos', label: 'Valor pagado', name: 'valor_pagado', required: true, type: 'number' },
+      {
+        group: 'Datos básicos',
+        label: 'Moneda',
+        name: 'moneda',
+        options: [
+          { label: 'COP', value: 'COP' },
+          { label: 'USD', value: 'USD' },
+          { label: 'EUR', value: 'EUR' },
+          { label: 'Otro', value: 'otro' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      { group: 'Datos básicos', label: 'Fecha de pago', name: 'fecha_pago', required: true, type: 'date' },
+      { group: 'Datos básicos', label: 'Método de pago', name: 'metodo_pago' },
+      {
+        group: 'Relaciones',
+        label: 'Factura',
+        name: 'factura_id',
+        relation: 'invoices',
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Relaciones',
+        label: 'Cliente',
+        name: 'cliente_id',
+        relation: 'clients',
+        required: true,
+        type: 'select'
+      },
+      { group: 'Seguimiento', label: 'Soporte URL', name: 'soporte_url', type: 'url' },
+      { group: 'Seguimiento', label: 'Notas', name: 'notas', type: 'textarea' }
+    ],
+    idField: 'pago_id',
+    linkFields: [{ field: 'soporte_url', label: 'Soporte de pago' }],
+    titleField: 'pago_id',
+    views: [{ label: 'Todos' }]
+  },
+  results: {
+    canArchive: false,
+    columns: [
+      { field: 'metrica', label: 'Métrica' },
+      { field: 'tipo', label: 'Tipo' },
+      { field: 'valor_esperado', label: 'Esperado' },
+      { field: 'valor_real', label: 'Real' }
+    ],
+    defaultValues: {
+      tipo: 'otro'
+    },
+    entity: 'results',
+    fields: [
+      {
+        group: 'Datos básicos',
+        label: 'Tipo',
+        name: 'tipo',
+        options: [
+          { label: 'Financiero', value: 'financiero' },
+          { label: 'Operativo', value: 'operativo' },
+          { label: 'Comercial', value: 'comercial' },
+          { label: 'Innovación', value: 'innovacion' },
+          { label: 'Satisfacción cliente', value: 'satisfaccion_cliente' },
+          { label: 'Otro', value: 'otro' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      { group: 'Datos básicos', label: 'Métrica', name: 'metrica' },
+      { group: 'Relaciones', label: 'Cliente', name: 'cliente_id', relation: 'clients', type: 'select' },
+      { group: 'Relaciones', label: 'Proyecto', name: 'proyecto_id', relation: 'projects', type: 'select' },
+      { group: 'Evaluación', label: 'Valor esperado', name: 'valor_esperado' },
+      { group: 'Evaluación', label: 'Valor real', name: 'valor_real' },
+      { group: 'Evaluación', label: 'Conclusión', name: 'conclusion', type: 'textarea' }
+    ],
+    idField: 'resultado_id',
+    linkFields: [],
+    titleField: 'metrica',
+    views: [{ label: 'Todos' }]
+  },
+  learnings: {
+    canArchive: false,
+    columns: [
+      { field: 'descripcion', label: 'Aprendizaje' },
+      { field: 'origen', label: 'Origen' },
+      { field: 'origen_id', label: 'Origen ID' },
+      { field: 'recomendacion_futura', label: 'Recomendación' }
+    ],
+    defaultValues: {
+      origen: 'proyecto'
+    },
+    entity: 'learnings',
+    fields: [
+      {
+        group: 'Datos básicos',
+        label: 'Descripción',
+        name: 'descripcion',
+        required: true,
+        type: 'textarea'
+      },
+      {
+        group: 'Relaciones',
+        label: 'Origen',
+        name: 'origen',
+        options: [
+          { label: 'Proyecto', value: 'proyecto' },
+          { label: 'Idea', value: 'idea' },
+          { label: 'Oportunidad', value: 'oportunidad' },
+          { label: 'Investigación', value: 'investigacion' },
+          { label: 'Cliente', value: 'cliente' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      { group: 'Relaciones', label: 'Origen ID', name: 'origen_id', required: true },
+      { group: 'Evaluación', label: 'Qué funcionó', name: 'que_funciono', type: 'textarea' },
+      { group: 'Evaluación', label: 'Qué no funcionó', name: 'que_no_funciono', type: 'textarea' },
+      {
+        group: 'Evaluación',
+        label: 'Recomendación futura',
+        name: 'recomendacion_futura',
+        type: 'textarea'
+      }
+    ],
+    idField: 'aprendizaje_id',
+    linkFields: [],
+    titleField: 'descripcion',
+    views: [{ label: 'Todos' }]
   }
 };
 
 export const relationLoadKeys: Record<EntityKey, EntityKey[]> = {
-  clients: ['projects', 'ideas', 'opportunities', 'invoices', 'tasks'],
+  clients: [
+    'contacts',
+    'projects',
+    'ideas',
+    'needs',
+    'research',
+    'opportunities',
+    'invoices',
+    'tasks',
+    'results',
+    'learnings'
+  ],
+  contacts: ['clients'],
+  contracts: ['clients'],
   ideas: ['clients', 'projects', 'opportunities', 'tasks'],
   invoices: ['clients', 'projects', 'opportunities'],
+  learnings: [],
+  milestones: ['projects'],
+  needs: ['clients', 'projects'],
   opportunities: ['clients', 'projects', 'ideas', 'invoices'],
+  payments: ['clients', 'invoices'],
   projects: ['clients', 'tasks', 'ideas', 'opportunities', 'invoices'],
-  tasks: ['projects', 'clients']
+  proposals: ['clients', 'opportunities'],
+  research: ['clients'],
+  results: ['clients', 'projects'],
+  tasks: ['projects', 'clients'],
+  validations: []
 };
 
 export function createInitialForm(config: EntityPageConfig, record?: EntityRecord) {
@@ -463,7 +1079,8 @@ export function filterRecords(
   const normalizedSearch = search.trim().toLowerCase();
 
   return records.filter((record) => {
-    const matchesStatus = !status || record[config.statusField] === status;
+    const matchesStatus =
+      !status || (config.statusField !== undefined && record[config.statusField] === status);
     const searchable = [
       record[config.titleField],
       record.proxima_accion,

@@ -349,10 +349,10 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       setPendingConversion(null);
       setClosingProject(false);
 
-      if (result.created && entityLabels[result.created.entity]) {
-        navigate(entityRecordPath(result.created.entity, result.created.record));
-      } else if (action === 'close_project') {
+      if (action === 'close_project') {
         setWorkspaceMessage('Proyecto cerrado. Resultado y aprendizaje registrados.');
+      } else if (result.created && entityLabels[result.created.entity]) {
+        navigate(entityRecordPath(result.created.entity, result.created.record));
       } else {
         setWorkspaceMessage('Acción completada');
       }
@@ -588,22 +588,24 @@ export function EntityPage({ entity, route }: EntityPageProps) {
         </aside>
       </div>
 
-      <ConfirmDialog
-        confirmLabel="Archivar"
-        description={
-          selectedRecord
-            ? `"${recordTitle(selectedRecord, entity)}" pasará a estado "${humanize(
-                archiveStates[entity]
-              )}". Es un archivado lógico: el registro se conserva en Google Sheets y sale de las vistas activas.`
-            : ''
-        }
-        onCancel={() => setConfirmingDelete(false)}
-        onConfirm={() => void handleDelete()}
-        open={confirmingDelete}
-        pending={saving}
-        pendingLabel="Archivando…"
-        title={`Archivar ${entityLabels[entity].singular.toLowerCase()}`}
-      />
+      {config.canArchive !== false ? (
+        <ConfirmDialog
+          confirmLabel="Archivar"
+          description={
+            selectedRecord && archiveStates[entity]
+              ? `"${recordTitle(selectedRecord, entity)}" pasará a estado "${humanize(
+                  archiveStates[entity]
+                )}". Es un archivado lógico: el registro se conserva en Google Sheets y sale de las vistas activas.`
+              : ''
+          }
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => void handleDelete()}
+          open={confirmingDelete}
+          pending={saving}
+          pendingLabel="Archivando…"
+          title={`Archivar ${entityLabels[entity].singular.toLowerCase()}`}
+        />
+      ) : null}
 
       {pendingConversion ? (
         <ConfirmDialog

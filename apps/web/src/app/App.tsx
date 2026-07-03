@@ -5,17 +5,25 @@ import { AutomationsPage } from '../pages/AutomationsPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { DocumentsPage } from '../pages/DocumentsPage';
 import { EntityPage } from '../pages/EntityPage';
-import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { SettingsPage } from '../pages/SettingsPage';
 import { pageRoutes } from './routes';
 
 const crudRoutes = {
   '/clients': 'clients',
+  '/contacts': 'contacts',
   '/ideas': 'ideas',
+  '/needs': 'needs',
+  '/research': 'research',
+  '/validations': 'validations',
+  '/opportunities': 'opportunities',
+  '/proposals': 'proposals',
+  '/contracts': 'contracts',
   '/projects': 'projects',
   '/tasks': 'tasks',
-  '/opportunities': 'opportunities',
-  '/invoices': 'invoices'
+  '/invoices': 'invoices',
+  '/payments': 'payments',
+  '/results': 'results',
+  '/learnings': 'learnings'
 } as const;
 
 export function App() {
@@ -36,10 +44,8 @@ export function App() {
               <DocumentsPage />
             ) : route.path === '/automations' ? (
               <AutomationsPage />
-            ) : route.path === '/settings' ? (
-              <SettingsPage />
             ) : (
-              <PlaceholderPage route={route} />
+              <SettingsPage />
             );
 
             return (

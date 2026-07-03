@@ -269,10 +269,12 @@ export function EntityWorkspace({
         <ConnectionList group={activeGroup} onOpenRecord={onOpenRecord} />
       ) : null}
 
-      <button className="danger-link" disabled={saving} onClick={onDelete} type="button">
-        <Trash2 aria-hidden="true" size={14} />
-        Archivar
-      </button>
+      {config.canArchive !== false ? (
+        <button className="danger-link" disabled={saving} onClick={onDelete} type="button">
+          <Trash2 aria-hidden="true" size={14} />
+          Archivar
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -15,20 +15,24 @@ const env = {
 describe('Vercel entity item API route', () => {
   it('serves /api/:entity/:id as JSON instead of falling through to static 404', async () => {
     const previousEnv = { ...process.env };
-    const routePath = fileURLToPath(new URL('../../api/[...path].ts', import.meta.url));
+    const routePath = fileURLToPath(new URL('../../../../api/[...path].ts', import.meta.url));
     const conflictingDynamicItemPath = fileURLToPath(
-      new URL('../../api/[entity]/[id].ts', import.meta.url)
+      new URL('../../../../api/[entity]/[id].ts', import.meta.url)
     );
-    const vercelConfigPath = fileURLToPath(new URL('../../vercel.json', import.meta.url));
+    const duplicatedServerApiPath = fileURLToPath(
+      new URL('../../api/[...path].ts', import.meta.url)
+    );
+    const vercelConfigPath = fileURLToPath(new URL('../../../../vercel.json', import.meta.url));
     const vercelConfig = JSON.parse(readFileSync(vercelConfigPath, 'utf8')) as {
       rewrites?: Array<{ destination: string; source: string }>;
     };
 
     expect(existsSync(routePath)).toBe(true);
     expect(existsSync(conflictingDynamicItemPath)).toBe(false);
+    expect(existsSync(duplicatedServerApiPath)).toBe(false);
     expect(vercelConfig.rewrites).toContainEqual({
-      destination: '/api/[...path]?path=clients/:id',
-      source: '/api/clients/:id'
+      destination: '/api/[...path]?path=:entity/:id',
+      source: '/api/:entity/:id'
     });
 
     Object.assign(process.env, env);

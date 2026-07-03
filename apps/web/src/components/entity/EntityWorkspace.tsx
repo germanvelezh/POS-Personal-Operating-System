@@ -32,12 +32,14 @@ import { collectDocumentLinks, getConnectionGroups } from './connections';
 import { DocumentsSection } from './DocumentsSection';
 import { EntityDocumentLinks } from './EntityDocumentLinks';
 import { EntityFactGrid } from './EntityFactGrid';
+import { InlineCreateForm } from './InlineCreateForm';
 import { ProjectTaskBoard } from './ProjectTaskBoard';
 
 export function EntityWorkspace({
   config,
   entity,
   onConvert,
+  onCreateConnected,
   onDelete,
   onEdit,
   onOpenRecord,
@@ -52,6 +54,7 @@ export function EntityWorkspace({
   config: EntityPageConfig;
   entity: EntityKey;
   onConvert: (item: ConversionActionConfig) => void;
+  onCreateConnected: (entity: EntityKey, record: EntityRecord) => Promise<void>;
   onDelete: () => void;
   onEdit: (record: EntityRecord) => void;
   onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
@@ -266,7 +269,40 @@ export function EntityWorkspace({
       ) : activeGroup?.entity === 'tasks' && entity === 'projects' ? (
         <ProjectTaskBoard group={activeGroup} onOpenRecord={onOpenRecord} />
       ) : activeGroup ? (
-        <ConnectionList group={activeGroup} onOpenRecord={onOpenRecord} />
+        <>
+          {activeGroup.entity === 'milestones' && entity === 'projects' ? (
+            <InlineCreateForm
+              fields={[
+                { label: 'Título del hito', name: 'titulo', required: true, type: 'text' },
+                { label: 'Fecha compromiso', name: 'fecha_compromiso', type: 'date' }
+              ]}
+              onSubmit={(values) =>
+                onCreateConnected('milestones', { ...values, proyecto_id: currentId })
+              }
+              pending={saving}
+              submitLabel="Agregar hito"
+            />
+          ) : null}
+          {activeGroup.entity === 'payments' && entity === 'invoices' ? (
+            <InlineCreateForm
+              fields={[
+                { label: 'Valor pagado', name: 'valor_pagado', required: true, type: 'number' },
+                { label: 'Fecha de pago', name: 'fecha_pago', type: 'date' },
+                { label: 'Método de pago', name: 'metodo_pago', type: 'text' }
+              ]}
+              onSubmit={(values) =>
+                onCreateConnected('payments', {
+                  ...values,
+                  cliente_id: String(record.cliente_id ?? ''),
+                  factura_id: currentId
+                })
+              }
+              pending={saving}
+              submitLabel="Registrar pago"
+            />
+          ) : null}
+          <ConnectionList group={activeGroup} onOpenRecord={onOpenRecord} />
+        </>
       ) : null}
 
       {config.canArchive !== false ? (

@@ -62,6 +62,16 @@ export function getWorkspaceActions(entity: EntityKey, record: EntityRecord): Wo
     ];
   }
 
+  if (entity === 'research') {
+    return [
+      {
+        action: 'generate_research_doc',
+        icon: FilePlus2,
+        label: 'Generar doc'
+      }
+    ];
+  }
+
   return [];
 }
 
@@ -69,13 +79,20 @@ export type ConversionActionConfig = {
   action: WorkspaceAction;
   label: string;
   icon: typeof FilePlus2;
-  kind: 'confirm' | 'close-project';
+  kind: 'confirm' | 'close-project' | 'select-project';
   confirmTitle: string;
   confirmDescription: string;
   primary?: boolean;
 };
 
 const ideaClosedStates = ['convertida_proyecto', 'convertida_oportunidad', 'descartada', 'archivada'];
+const needClosedStates = [
+  'convertida_idea',
+  'convertida_oportunidad',
+  'convertida_tarea',
+  'convertida_proyecto',
+  'descartada'
+];
 
 export function getConversionActions(entity: EntityKey, record: EntityRecord): ConversionActionConfig[] {
   if (entity === 'ideas') {
@@ -103,6 +120,51 @@ export function getConversionActions(entity: EntityKey, record: EntityRecord): C
         icon: Repeat2,
         kind: 'confirm',
         label: 'Convertir en oportunidad'
+      }
+    ];
+  }
+
+  if (entity === 'needs') {
+    const status = String(record.estado ?? '').toLowerCase();
+
+    if (needClosedStates.includes(status)) {
+      return [];
+    }
+
+    const title = recordTitle(record, 'needs');
+
+    return [
+      {
+        action: 'convert_need_to_idea',
+        confirmDescription: `Se creará una idea a partir de la necesidad "${title}" conservando cliente y trazabilidad. La necesidad quedará como convertida.`,
+        confirmTitle: 'Convertir necesidad en idea',
+        icon: Repeat2,
+        kind: 'confirm',
+        label: 'Convertir en idea'
+      },
+      {
+        action: 'convert_need_to_opportunity',
+        confirmDescription: `Se creará una oportunidad comercial a partir de "${title}" con su cliente y trazabilidad de origen.`,
+        confirmTitle: 'Convertir necesidad en oportunidad',
+        icon: Repeat2,
+        kind: 'confirm',
+        label: 'Convertir en oportunidad'
+      },
+      {
+        action: 'convert_need_to_task',
+        confirmDescription: `Elige el proyecto donde vivirá la tarea creada a partir de "${title}".`,
+        confirmTitle: 'Convertir necesidad en tarea',
+        icon: Repeat2,
+        kind: 'select-project',
+        label: 'Convertir en tarea'
+      },
+      {
+        action: 'convert_need_to_project',
+        confirmDescription: `Se creará un proyecto a partir de "${title}" con su cliente y trazabilidad de origen.`,
+        confirmTitle: 'Convertir necesidad en proyecto',
+        icon: Repeat2,
+        kind: 'confirm',
+        label: 'Convertir en proyecto'
       }
     ];
   }

@@ -6,6 +6,7 @@ import type { NavItem } from '../app/navigation';
 import type { ConversionActionConfig } from '../components/entity/actions';
 import { CloseProjectDialog } from '../components/entity/CloseProjectDialog';
 import { EntityDetailCard } from '../components/entity/EntityDetailCard';
+import { SelectProjectDialog } from '../components/entity/SelectProjectDialog';
 import { EntityFormPanel } from '../components/entity/EntityFormPanel';
 import { EntityTable } from '../components/entity/EntityTable';
 import { EntityWorkspace } from '../components/entity/EntityWorkspace';
@@ -26,6 +27,7 @@ import {
   entityRecordId,
   entityRecordPath,
   humanize,
+  numberFieldNames,
   recordId,
   recordTitle,
   type RelatedRecords,
@@ -76,6 +78,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [pendingConversion, setPendingConversion] = useState<ConversionActionConfig | null>(null);
   const [closingProject, setClosingProject] = useState(false);
+  const [relatedRefresh, setRelatedRefresh] = useState(0);
 
   const relationKeys = useMemo(
     () =>
@@ -234,7 +237,29 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [currentSelectedId, entity, formMode]);
+  }, [currentSelectedId, entity, formMode, relatedRefresh]);
+
+  async function handleCreateConnected(targetEntity: EntityKey, record: EntityRecord) {
+    const payload: EntityRecord = {};
+
+    for (const [key, value] of Object.entries(record)) {
+      if (value === '' || value === undefined || value === null) {
+        continue;
+      }
+
+      payload[key] =
+        numberFieldNames.has(key) && typeof value === 'string' ? Number(value) : value;
+    }
+
+    setSaving(true);
+
+    try {
+      await createEntityRecord(targetEntity, payload);
+      setRelatedRefresh((current) => current + 1);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function openCreateForm() {
     setFormMode('create');
@@ -551,6 +576,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               config={config}
               entity={entity}
               onConvert={handleConvert}
+              onCreateConnected={handleCreateConnected}
               onDelete={() => setConfirmingDelete(true)}
               onEdit={openEditForm}
               onOpenRecord={openConnectedRecord}
@@ -607,7 +633,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
         />
       ) : null}
 
-      {pendingConversion ? (
+      {pendingConversion && pendingConversion.kind === 'confirm' ? (
         <ConfirmDialog
           confirmLabel={pendingConversion.label}
           description={pendingConversion.confirmDescription}
@@ -617,6 +643,19 @@ export function EntityPage({ entity, route }: EntityPageProps) {
           pending={Boolean(workspaceAction)}
           title={pendingConversion.confirmTitle}
           tone="primary"
+        />
+      ) : null}
+
+      {pendingConversion && pendingConversion.kind === 'select-project' ? (
+        <SelectProjectDialog
+          description={pendingConversion.confirmDescription}
+          onCancel={() => setPendingConversion(null)}
+          onConfirm={(proyectoId) =>
+            void runConversion(pendingConversion.action, { proyecto_id: proyectoId })
+          }
+          open
+          pending={Boolean(workspaceAction)}
+          title={pendingConversion.confirmTitle}
         />
       ) : null}
 

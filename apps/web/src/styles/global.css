@@ -2646,3 +2646,75 @@ a:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.inline-create-form {
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.inline-create-fields {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inline-create-fields label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 140px;
+}
+
+.inline-create-fields label span {
+  color: var(--text-soft);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.inline-create-fields input {
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 5px 8px;
+}
+
+.inline-create-fields .button {
+  min-height: 34px;
+  flex: 0 0 auto;
+}
+
+.inline-create-error {
+  margin: 8px 0 0;
+  color: var(--red);
+  font-size: 0.8rem;
+}
+
+.select-project-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.select-project-field span {
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.select-project-field select {
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 6px 9px;
+}

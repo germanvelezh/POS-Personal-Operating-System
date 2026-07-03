@@ -72,14 +72,16 @@ export function ConnectionList({
                   {nextAction ? <span>{nextAction}</span> : null}
                 </div>
 
-                <button
-                  className="connection-open-button"
-                  onClick={() => onOpenRecord(group.entity, record)}
-                  type="button"
-                >
-                  Abrir {entityLabels[group.entity].singular.toLowerCase()}
-                  <ArrowUpRight aria-hidden="true" size={14} />
-                </button>
+                {group.entity !== 'milestones' ? (
+                  <button
+                    className="connection-open-button"
+                    onClick={() => onOpenRecord(group.entity, record)}
+                    type="button"
+                  >
+                    Abrir {entityLabels[group.entity].singular.toLowerCase()}
+                    <ArrowUpRight aria-hidden="true" size={14} />
+                  </button>
+                ) : null}
               </article>
             );
           })}

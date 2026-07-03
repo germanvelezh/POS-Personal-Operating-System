@@ -1728,4 +1728,179 @@ describe('Startup OS Personal shell', () => {
 
     expect(await screen.findByText('Automatizar reportes')).toBeInTheDocument();
   });
+
+  it('converts a need into a task selecting the target project', async () => {
+    const user = userEvent.setup();
+    let conversionBody: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      needs: [
+        {
+          necesidad_id: 'NEC-1',
+          descripcion: 'El cliente pide reportes semanales',
+          estado: 'nueva',
+          cliente_id: 'CLI-1'
+        }
+      ],
+      projects: [
+        { proyecto_id: 'PRO-1', titulo: 'Plataforma NovaTech', estado: 'activo', cliente_id: 'CLI-1' }
+      ],
+      tasks: [
+        {
+          tarea_id: 'TAR-9',
+          titulo: 'El cliente pide reportes semanales',
+          estado: 'pendiente',
+          proyecto_id: 'PRO-1'
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/workspace' && init?.method === 'POST') {
+        conversionBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            action: 'convert_need_to_task',
+            record: {
+              necesidad_id: 'NEC-1',
+              descripcion: 'El cliente pide reportes semanales',
+              estado: 'convertida_tarea',
+              cliente_id: 'CLI-1'
+            },
+            created: {
+              entity: 'tasks',
+              record: {
+                tarea_id: 'TAR-9',
+                titulo: 'El cliente pide reportes semanales',
+                estado: 'pendiente',
+                proyecto_id: 'PRO-1'
+              }
+            },
+            relation: { relacion_id: 'REL-2' }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/needs/NEC-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Convertir en tarea/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Convertir necesidad en tarea/i });
+
+    await user.selectOptions(
+      within(dialog).getByRole('combobox'),
+      await within(dialog).findByRole('option', { name: /Plataforma NovaTech/i })
+    );
+    await user.click(within(dialog).getByRole('button', { name: /^Convertir en tarea$/i }));
+
+    expect(await screen.findByRole('heading', { name: /Tareas/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/tasks/TAR-9');
+    expect(conversionBody).toMatchObject({
+      action: 'convert_need_to_task',
+      entity: 'needs',
+      id: 'NEC-1',
+      payload: { proyecto_id: 'PRO-1' }
+    });
+  });
+
+  it('registers an inline payment from the invoice workspace', async () => {
+    const user = userEvent.setup();
+    let paymentBody: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      invoices: [
+        {
+          factura_id: 'FAC-1',
+          concepto: 'Implementación fase 1',
+          estado: 'facturada',
+          cliente_id: 'CLI-1',
+          valor: 1000
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/payments' && init?.method === 'POST') {
+        paymentBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'payments',
+            record: { pago_id: 'PAG-1', ...paymentBody }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/invoices/FAC-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Pagos 0/i }));
+    await user.type(await screen.findByLabelText(/Valor pagado/i), '500');
+    await user.click(screen.getByRole('button', { name: /Registrar pago/i }));
+
+    expect(await screen.findByText(/Esta factura todavía no tiene pagos registrados|PAG-1/i)).toBeInTheDocument();
+    expect(paymentBody).toMatchObject({
+      cliente_id: 'CLI-1',
+      factura_id: 'FAC-1',
+      valor_pagado: 500
+    });
+  });
+
+  it('adds an inline milestone from the project workspace', async () => {
+    const user = userEvent.setup();
+    let milestoneBody: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      projects: [
+        {
+          proyecto_id: 'PRO-1',
+          titulo: 'Plataforma NovaTech',
+          estado: 'activo',
+          cliente_id: 'CLI-1'
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/milestones' && init?.method === 'POST') {
+        milestoneBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'milestones',
+            record: { hito_id: 'HIT-1', estado: 'pendiente', ...milestoneBody }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/projects/PRO-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Hitos 0/i }));
+    await user.type(await screen.findByLabelText(/Título del hito/i), 'Entrega fase 1');
+    await user.click(screen.getByRole('button', { name: /Agregar hito/i }));
+
+    expect(milestoneBody).not.toBeNull();
+    expect(milestoneBody).toMatchObject({
+      proyecto_id: 'PRO-1',
+      titulo: 'Entrega fase 1'
+    });
+  });
 });

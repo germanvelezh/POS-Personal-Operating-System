@@ -151,6 +151,12 @@ function projectConnectionGroups(record: EntityRecord, relatedRecords: RelatedRe
   const tasks = (relatedRecords.tasks ?? []).filter((task) =>
     sameId(task, 'proyecto_id', projectId)
   );
+  const milestones = (relatedRecords.milestones ?? []).filter((milestone) =>
+    sameId(milestone, 'proyecto_id', projectId)
+  );
+  const needs = (relatedRecords.needs ?? []).filter((need) =>
+    sameId(need, 'proyecto_id', projectId)
+  );
   const ideas = (relatedRecords.ideas ?? []).filter(
     (idea) =>
       sameId(idea, 'proyecto_id', projectId) ||
@@ -171,6 +177,18 @@ function projectConnectionGroups(record: EntityRecord, relatedRecords: RelatedRe
       tasks,
       'Tablero operativo del proyecto por estado.',
       'Este proyecto todavía no tiene tareas.'
+    ),
+    getConnectionGroup(
+      'milestones',
+      milestones,
+      'Hitos comprometidos del proyecto con fecha y facturación.',
+      'Este proyecto todavía no tiene hitos.'
+    ),
+    getConnectionGroup(
+      'needs',
+      needs,
+      'Necesidades y dolores detectados durante el proyecto.',
+      'Este proyecto todavía no tiene necesidades registradas.'
     ),
     getConnectionGroup(
       'clients',
@@ -234,6 +252,112 @@ function genericConnectionGroups(entity: EntityKey, record: EntityRecord, relate
     .filter((group) => group.entity !== entity);
 }
 
+function ideaConnectionGroups(record: EntityRecord, relatedRecords: RelatedRecords) {
+  const ideaId = record.idea_id;
+  const clientId = record.cliente_id;
+  const projectId = record.proyecto_id;
+  const clients = (relatedRecords.clients ?? []).filter((client) =>
+    sameId(client, 'cliente_id', clientId)
+  );
+  const projects = (relatedRecords.projects ?? []).filter(
+    (project) =>
+      sameId(project, 'proyecto_id', projectId) ||
+      (sameId(project, 'origen', 'idea') && sameId(project, 'origen_id', ideaId))
+  );
+  const opportunities = (relatedRecords.opportunities ?? []).filter(
+    (opportunity) =>
+      sameId(opportunity, 'oportunidad_id', record.oportunidad_id) ||
+      (sameId(opportunity, 'origen', 'idea') && sameId(opportunity, 'origen_id', ideaId))
+  );
+  const tasks = (relatedRecords.tasks ?? []).filter(
+    (task) =>
+      isOpenTask(task) &&
+      (sameId(task, 'cliente_id', clientId) || sameId(task, 'proyecto_id', projectId))
+  );
+  const validations = (relatedRecords.validations ?? []).filter(
+    (validation) =>
+      sameId(validation, 'tipo_origen', 'idea') && sameId(validation, 'origen_id', ideaId)
+  );
+  const research = (relatedRecords.research ?? []).filter(
+    (item) => sameId(item, 'tipo_origen', 'idea') && sameId(item, 'origen_id', ideaId)
+  );
+
+  return [
+    getConnectionGroup(
+      'validations',
+      validations,
+      'Evidencia y experimentos que validan esta idea.',
+      'Esta idea todavía no tiene validaciones.'
+    ),
+    getConnectionGroup(
+      'research',
+      research,
+      'Investigaciones que profundizan esta idea.',
+      'Esta idea todavía no tiene investigaciones.'
+    ),
+    getConnectionGroup(
+      'clients',
+      clients,
+      'Cliente conectado a la idea.',
+      'No se pudo resolver el cliente conectado.'
+    ),
+    getConnectionGroup(
+      'projects',
+      projects,
+      'Proyectos nacidos de esta idea o conectados a ella.',
+      'Esta idea todavía no tiene proyectos conectados.'
+    ),
+    getConnectionGroup(
+      'opportunities',
+      opportunities,
+      'Oportunidades comerciales nacidas de esta idea.',
+      'Esta idea todavía no tiene oportunidades conectadas.'
+    ),
+    getConnectionGroup(
+      'tasks',
+      tasks,
+      'Tareas abiertas del cliente o proyecto de la idea.',
+      'No hay tareas abiertas conectadas.'
+    )
+  ];
+}
+
+function invoiceConnectionGroups(record: EntityRecord, relatedRecords: RelatedRecords) {
+  const invoiceId = record.factura_id;
+  const clientId = record.cliente_id;
+  const projectId = record.proyecto_id;
+  const payments = (relatedRecords.payments ?? []).filter((payment) =>
+    sameId(payment, 'factura_id', invoiceId)
+  );
+  const clients = (relatedRecords.clients ?? []).filter((client) =>
+    sameId(client, 'cliente_id', clientId)
+  );
+  const projects = (relatedRecords.projects ?? []).filter((project) =>
+    sameId(project, 'proyecto_id', projectId)
+  );
+
+  return [
+    getConnectionGroup(
+      'payments',
+      payments,
+      'Pagos y abonos registrados sobre esta factura.',
+      'Esta factura todavía no tiene pagos registrados.'
+    ),
+    getConnectionGroup(
+      'clients',
+      clients,
+      'Cliente responsable del pago.',
+      'No se pudo resolver el cliente conectado.'
+    ),
+    getConnectionGroup(
+      'projects',
+      projects,
+      'Proyecto que origina esta factura.',
+      'Esta factura no está conectada a un proyecto.'
+    )
+  ];
+}
+
 export function getConnectionGroups(
   entity: EntityKey,
   record: EntityRecord,
@@ -245,6 +369,14 @@ export function getConnectionGroups(
 
   if (entity === 'projects') {
     return projectConnectionGroups(record, relatedRecords);
+  }
+
+  if (entity === 'ideas') {
+    return ideaConnectionGroups(record, relatedRecords);
+  }
+
+  if (entity === 'invoices') {
+    return invoiceConnectionGroups(record, relatedRecords);
   }
 
   return genericConnectionGroups(entity, record, relatedRecords);

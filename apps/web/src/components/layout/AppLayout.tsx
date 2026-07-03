@@ -9,6 +9,7 @@ import {
   type GoogleAuthStatus
 } from '../../services/googleAuth';
 import { QuickCreateModal } from '../quick-create/QuickCreateModal';
+import { CommandPalette } from './CommandPalette';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -24,6 +25,7 @@ export type AppOutletContext = {
 
 export function AppLayout() {
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [googleStatus, setGoogleStatus] = useState(defaultGoogleAuthStatus);
   const [googleStatusLoading, setGoogleStatusLoading] = useState(true);
   const [setupPending, setSetupPending] = useState(false);
@@ -45,6 +47,20 @@ export function AppLayout() {
   useEffect(() => {
     void refreshGoogleStatus();
   }, [refreshGoogleStatus]);
+
+  useEffect(() => {
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setQuickCreateOpen(false);
+        setPaletteOpen((open) => !open);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const initializeSystem = useCallback(async () => {
     setSetupPending(true);
@@ -72,6 +88,7 @@ export function AppLayout() {
           googleStatus={googleStatus}
           googleStatusLoading={googleStatusLoading}
           onInitializeSystem={initializeSystem}
+          onOpenSearch={() => setPaletteOpen(true)}
           onQuickCreate={() => setQuickCreateOpen(true)}
           setupPending={setupPending}
         />
@@ -93,6 +110,7 @@ export function AppLayout() {
         open={quickCreateOpen}
         onClose={() => setQuickCreateOpen(false)}
       />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 }

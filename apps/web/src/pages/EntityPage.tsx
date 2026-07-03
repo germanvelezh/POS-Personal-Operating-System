@@ -21,10 +21,11 @@ import {
   X
 } from 'lucide-react';
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import type { NavItem } from '../app/navigation';
 import { Badge, type BadgeTone } from '../components/ui/Badge';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import {
   createEntityRecord,
   deleteEntityRecord,
@@ -518,7 +519,7 @@ const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
   }
 };
 
-const entityLabels: Record<EntityKey, { label: string; singular: string; path: string }> = {
+export const entityLabels: Record<EntityKey, { label: string; singular: string; path: string }> = {
   clients: { label: 'Clientes', path: '/clients', singular: 'Cliente' },
   ideas: { label: 'Ideas', path: '/ideas', singular: 'Idea' },
   invoices: { label: 'Facturas', path: '/invoices', singular: 'Factura' },
@@ -529,6 +530,15 @@ const entityLabels: Record<EntityKey, { label: string; singular: string; path: s
   },
   projects: { label: 'Proyectos', path: '/projects', singular: 'Proyecto' },
   tasks: { label: 'Tareas', path: '/tasks', singular: 'Tarea' }
+};
+
+const archiveStates: Record<EntityKey, string> = {
+  clients: 'inactivo',
+  ideas: 'archivada',
+  invoices: 'cancelada',
+  opportunities: 'pausada',
+  projects: 'cancelado',
+  tasks: 'cancelada'
 };
 
 const entityIcons: Record<EntityKey, typeof FilePlus2> = {
@@ -660,11 +670,11 @@ function recordId(record: EntityRecord, config: EntityPageConfig) {
   return String(record[config.idField] ?? '');
 }
 
-function entityRecordId(record: EntityRecord, entity: EntityKey) {
+export function entityRecordId(record: EntityRecord, entity: EntityKey) {
   return recordId(record, entityPageConfigs[entity]);
 }
 
-function recordTitle(record: EntityRecord, entity: EntityKey) {
+export function recordTitle(record: EntityRecord, entity: EntityKey) {
   const config = entityPageConfigs[entity];
   const title = String(record[config.titleField] ?? '').trim();
   const id = entityRecordId(record, entity);
@@ -678,7 +688,7 @@ function recordStatus(record: EntityRecord, entity: EntityKey) {
   return record[config.statusField];
 }
 
-function entityRecordPath(entity: EntityKey, record: EntityRecord) {
+export function entityRecordPath(entity: EntityKey, record: EntityRecord) {
   const id = entityRecordId(record, entity);
 
   return id ? `${entityLabels[entity].path}/${id}` : entityLabels[entity].path;
@@ -1615,6 +1625,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const Icon = route.icon;
   const navigate = useNavigate();
   const { recordId: routeRecordId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const config = entityPageConfigs[entity];
   const [records, setRecords] = useState<EntityRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1634,6 +1645,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [relatedLoading, setRelatedLoading] = useState(false);
   const [workspaceAction, setWorkspaceAction] = useState<WorkspaceAction | null>(null);
   const [workspaceMessage, setWorkspaceMessage] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const relationKeys = useMemo(
     () =>
@@ -1743,6 +1755,15 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     setSelectedId(routeRecordId ?? null);
     setFormMode(null);
   }, [routeRecordId]);
+
+  useEffect(() => {
+    if (searchParams.get('new') === '1') {
+      setFormMode('create');
+      setFormValues(createInitialForm(config));
+      setSelectedId(null);
+      setSearchParams({}, { replace: true });
+    }
+  }, [config, searchParams, setSearchParams]);
 
   useEffect(() => {
     const keys = relationLoadKeys[entity];
@@ -1917,6 +1938,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       setError(deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar.');
     } finally {
       setSaving(false);
+      setConfirmingDelete(false);
     }
   }
 
@@ -2114,7 +2136,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
             <EntityWorkspace
               config={config}
               entity={entity}
-              onDelete={() => void handleDelete()}
+              onDelete={() => setConfirmingDelete(true)}
               onEdit={openEditForm}
               onOpenRecord={openConnectedRecord}
               onWorkspaceAction={(action) => void handleWorkspaceAction(action)}
@@ -2212,7 +2234,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               <button
                 className="danger-link"
                 disabled={saving}
-                onClick={() => void handleDelete()}
+                onClick={() => setConfirmingDelete(true)}
                 type="button"
               >
                 <Trash2 aria-hidden="true" size={14} />
@@ -2230,6 +2252,22 @@ export function EntityPage({ entity, route }: EntityPageProps) {
           )}
         </aside>
       </div>
+
+      <ConfirmDialog
+        confirmLabel="Archivar"
+        description={
+          selectedRecord
+            ? `"${recordTitle(selectedRecord, entity)}" pasará a estado "${humanize(
+                archiveStates[entity]
+              )}". Es un archivado lógico: el registro se conserva en Google Sheets y sale de las vistas activas.`
+            : ''
+        }
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={() => void handleDelete()}
+        open={confirmingDelete}
+        pending={saving}
+        title={`Archivar ${entityLabels[entity].singular.toLowerCase()}`}
+      />
     </section>
   );
 }

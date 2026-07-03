@@ -8,49 +8,57 @@ import {
   UserRound,
   X
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const quickCreateActions = [
   {
     label: 'Nueva idea',
     detail: 'Captura hipótesis, score y próxima acción.',
     icon: Lightbulb,
-    tone: 'amber'
+    tone: 'amber',
+    to: '/ideas?new=1'
   },
   {
     label: 'Nuevo cliente',
     detail: 'Crea ficha 360 y carpeta Drive.',
     icon: UserRound,
-    tone: 'blue'
+    tone: 'blue',
+    to: '/clients?new=1'
   },
   {
     label: 'Nuevo proyecto',
     detail: 'Define owner, semáforo y entregables.',
     icon: BriefcaseBusiness,
-    tone: 'green'
+    tone: 'green',
+    to: '/projects?new=1'
   },
   {
     label: 'Nueva tarea',
     detail: 'Asigna prioridad, fecha y proyecto.',
     icon: CheckSquare,
-    tone: 'neutral'
+    tone: 'neutral',
+    to: '/tasks?new=1'
   },
   {
     label: 'Nueva oportunidad',
     detail: 'Agrega etapa, valor y siguiente paso.',
     icon: Target,
-    tone: 'purple'
+    tone: 'purple',
+    to: '/opportunities?new=1'
   },
   {
     label: 'Nueva factura',
     detail: 'Prepara documento y seguimiento.',
     icon: ReceiptText,
-    tone: 'red'
+    tone: 'red',
+    to: '/invoices?new=1'
   },
   {
     label: 'Nuevo documento',
     detail: 'Brief, investigación o reporte semanal.',
     icon: FileText,
-    tone: 'blue'
+    tone: 'blue',
+    to: '/documents'
   }
 ];
 
@@ -60,8 +68,15 @@ type QuickCreateModalProps = {
 };
 
 export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
+  const navigate = useNavigate();
+
   if (!open) {
     return null;
+  }
+
+  function openAction(to: string) {
+    onClose();
+    navigate(to);
   }
 
   return (
@@ -95,6 +110,7 @@ export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
             <button
               className={`quick-action quick-action-${action.tone}`}
               key={action.label}
+              onClick={() => openAction(action.to)}
               type="button"
             >
               <span className="quick-action-icon">

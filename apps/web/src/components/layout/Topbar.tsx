@@ -6,6 +6,7 @@ type TopbarProps = {
   googleStatus: GoogleAuthStatus;
   googleStatusLoading: boolean;
   onInitializeSystem: () => Promise<void>;
+  onOpenSearch: () => void;
   onQuickCreate: () => void;
   setupPending: boolean;
 };
@@ -46,6 +47,7 @@ export function Topbar({
   googleStatus,
   googleStatusLoading,
   onInitializeSystem,
+  onOpenSearch,
   onQuickCreate,
   setupPending
 }: TopbarProps) {
@@ -55,14 +57,19 @@ export function Topbar({
 
   return (
     <header className="topbar">
-      <label className="global-search">
+      <button
+        aria-label="Abrir buscador global"
+        className="global-search"
+        onClick={onOpenSearch}
+        type="button"
+      >
         <Search aria-hidden="true" size={17} />
-        <input placeholder="Buscar" type="search" />
+        <span className="global-search-placeholder">Buscar</span>
         <span className="search-shortcut">
           <Command aria-hidden="true" size={12} />
           K
         </span>
-      </label>
+      </button>
 
       <div className="topbar-actions">
         <span className={`connection-state ${connectionTone}`}>

@@ -13,6 +13,7 @@ import {
   TriangleAlert
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { Badge, type BadgeTone } from '../components/ui/Badge';
 import { MetricCard } from '../components/ui/MetricCard';
@@ -85,6 +86,7 @@ function EmptyRows({ label }: { label: string }) {
 }
 
 export function DashboardPage() {
+  const navigate = useNavigate();
   const [dashboard, setDashboard] = useState<DashboardPayload>(emptyDashboard);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -431,12 +433,12 @@ export function DashboardPage() {
             <ClipboardCheck aria-hidden="true" size={18} />
           </div>
           <div className="shortcut-grid">
-            <button type="button">Tarea</button>
-            <button type="button">Proyecto</button>
-            <button type="button">Oportunidad</button>
-            <button type="button">Factura</button>
-            <button type="button">Cliente</button>
-            <button type="button">Idea</button>
+            <button onClick={() => navigate('/tasks?new=1')} type="button">Tarea</button>
+            <button onClick={() => navigate('/projects?new=1')} type="button">Proyecto</button>
+            <button onClick={() => navigate('/opportunities?new=1')} type="button">Oportunidad</button>
+            <button onClick={() => navigate('/invoices?new=1')} type="button">Factura</button>
+            <button onClick={() => navigate('/clients?new=1')} type="button">Cliente</button>
+            <button onClick={() => navigate('/ideas?new=1')} type="button">Idea</button>
           </div>
         </article>
       </div>

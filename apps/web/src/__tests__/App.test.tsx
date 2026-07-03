@@ -1303,4 +1303,167 @@ describe('Startup OS Personal shell', () => {
     expect(screen.getByText(/1 actualizadas/i)).toBeInTheDocument();
     expect(screen.getByText(/Growth engine/i)).toBeInTheDocument();
   });
+
+  function connectedEntityFetchMock(overrides: Record<string, unknown[]> = {}) {
+    return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+
+      if (url === '/api/auth/status') {
+        return {
+          ok: true,
+          json: async () => ({
+            configured: true,
+            connected: true,
+            email: 'germanvelezh@gmail.com',
+            name: 'German Velez',
+            picture: null,
+            allowedGoogleEmail: 'germanvelezh@gmail.com'
+          })
+        };
+      }
+
+      if (url === '/api/dashboard') {
+        return {
+          ok: true,
+          json: async () => emptyDashboard
+        };
+      }
+
+      const entityMatch = url.match(/^\/api\/([a-z]+)$/);
+
+      if (entityMatch && method === 'GET') {
+        const entity = entityMatch[1] as string;
+
+        return {
+          ok: true,
+          json: async () => ({ entity, records: overrides[entity] ?? [] })
+        };
+      }
+
+      throw new Error(`Unexpected fetch: ${method} ${url}`);
+    });
+  }
+
+  it('creates from the quick-create modal by opening the entity form', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', connectedEntityFetchMock());
+
+    render(<App />);
+
+    expect((await screen.findAllByText('Google conectado')).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: /Crear rapido/i }));
+    await user.click(screen.getByRole('button', { name: /Nueva idea/i }));
+
+    expect(await screen.findByRole('button', { name: /Guardar/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/ideas');
+    expect(window.location.search).toBe('');
+    expect(screen.queryByRole('dialog', { name: /Crear rapido/i })).not.toBeInTheDocument();
+  });
+
+  it('creates from the dashboard shortcuts', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', connectedEntityFetchMock());
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: /^Hoy$/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Cliente$/i }));
+
+    expect(await screen.findByRole('button', { name: /Guardar/i })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/clients');
+  });
+
+  it('opens the command palette with the keyboard and runs a command', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        clients: [
+          {
+            cliente_id: 'CLI-1',
+            nombre: 'Acme SAS',
+            estado: 'activo'
+          }
+        ]
+      })
+    );
+
+    render(<App />);
+
+    expect((await screen.findAllByText('Google conectado')).length).toBeGreaterThan(0);
+    await user.keyboard('{Meta>}k{/Meta}');
+
+    const palette = await screen.findByRole('dialog', { name: /Buscador global/i });
+
+    expect(palette).toBeInTheDocument();
+
+    await user.type(within(palette).getByRole('searchbox'), 'Acme');
+
+    const recordOption = await within(palette).findByRole('option', { name: /Acme SAS/i });
+
+    await user.click(recordOption);
+
+    expect(screen.queryByRole('dialog', { name: /Buscador global/i })).not.toBeInTheDocument();
+    expect(window.location.pathname).toBe('/clients/CLI-1');
+  });
+
+  it('asks for confirmation before archiving a record', async () => {
+    const user = userEvent.setup();
+    let deleteCalls = 0;
+    const baseMock = connectedEntityFetchMock({
+      clients: [
+        {
+          cliente_id: 'CLI-1',
+          nombre: 'Acme SAS',
+          estado: 'activo'
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+
+      if (url === '/api/clients/CLI-1' && method === 'DELETE') {
+        deleteCalls += 1;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'clients',
+            record: { cliente_id: 'CLI-1', nombre: 'Acme SAS', estado: 'inactivo' }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/clients/CLI-1');
+
+    render(<App />);
+
+    const archiveButton = (await screen.findAllByRole('button', { name: /Archivar/i }))[0];
+
+    await user.click(archiveButton as HTMLElement);
+
+    const dialog = await screen.findByRole('alertdialog', { name: /Archivar cliente/i });
+
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByText(/archivado lógico/i)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /Cancelar/i }));
+
+    expect(deleteCalls).toBe(0);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    await user.click(archiveButton as HTMLElement);
+
+    const confirmDialog = await screen.findByRole('alertdialog', { name: /Archivar cliente/i });
+
+    await user.click(within(confirmDialog).getByRole('button', { name: /^Archivar$/i }));
+
+    expect((await screen.findAllByText(/^Inactivo$/i)).length).toBeGreaterThan(0);
+    expect(deleteCalls).toBe(1);
+  });
 });

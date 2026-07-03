@@ -1,0 +1,278 @@
+import {
+  ArrowUpRight,
+  CircleDollarSign,
+  Files,
+  Loader2,
+  Pencil,
+  Trash2
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+
+import {
+  entityIcons,
+  getStatusTone,
+  humanize,
+  recordId,
+  recordStatus,
+  recordTitle,
+  sameId,
+  type EntityPageConfig,
+  type RelatedRecords
+} from '../../entities/meta';
+import type { EntityKey, EntityRecord } from '../../services/entities';
+import type { WorkspaceAction } from '../../services/workspace';
+import { Badge } from '../ui/Badge';
+import {
+  getConversionActions,
+  getWorkspaceActions,
+  type ConversionActionConfig
+} from './actions';
+import { ConnectionList } from './ConnectionList';
+import { collectDocumentLinks, getConnectionGroups } from './connections';
+import { DocumentsSection } from './DocumentsSection';
+import { EntityDocumentLinks } from './EntityDocumentLinks';
+import { EntityFactGrid } from './EntityFactGrid';
+import { ProjectTaskBoard } from './ProjectTaskBoard';
+
+export function EntityWorkspace({
+  config,
+  entity,
+  onConvert,
+  onDelete,
+  onEdit,
+  onOpenRecord,
+  onWorkspaceAction,
+  record,
+  relatedLoading,
+  relatedRecords,
+  saving,
+  workspaceAction,
+  workspaceMessage
+}: {
+  config: EntityPageConfig;
+  entity: EntityKey;
+  onConvert: (item: ConversionActionConfig) => void;
+  onDelete: () => void;
+  onEdit: (record: EntityRecord) => void;
+  onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
+  onWorkspaceAction: (action: WorkspaceAction) => void;
+  record: EntityRecord;
+  relatedLoading: boolean;
+  relatedRecords: RelatedRecords;
+  saving: boolean;
+  workspaceAction: WorkspaceAction | null;
+  workspaceMessage: string | null;
+}) {
+  const currentId = recordId(record, config);
+  const title = recordTitle(record, entity);
+  const groups = useMemo(
+    () => getConnectionGroups(entity, record, relatedRecords),
+    [entity, record, relatedRecords]
+  );
+  const documentLinks = useMemo(
+    () => collectDocumentLinks(config, record, groups),
+    [config, groups, record]
+  );
+  const defaultSection = entity === 'projects' ? 'tasks' : 'overview';
+  const [activeSection, setActiveSection] = useState(defaultSection);
+  const activeGroup = groups.find((group) => group.entity === activeSection);
+  const connectedClient = groups
+    .find((group) => group.entity === 'clients')
+    ?.records.find((client) => sameId(client, 'cliente_id', record.cliente_id));
+  const totalConnected = groups.reduce((total, group) => total + group.records.length, 0);
+  const workspaceTitle =
+    entity === 'clients'
+      ? 'Ficha 360 del cliente'
+      : entity === 'projects'
+        ? 'Gestión del proyecto'
+        : 'Detalle conectado';
+  const status = recordStatus(record, entity);
+  const nextAction = String(record.proxima_accion ?? '').trim();
+
+  useEffect(() => {
+    setActiveSection(defaultSection);
+  }, [currentId, defaultSection]);
+
+  const menuItems = [
+    {
+      count: totalConnected,
+      icon: CircleDollarSign,
+      id: 'overview',
+      label: 'Resumen'
+    },
+    ...groups.map((group) => ({
+      count: group.records.length,
+      icon: entityIcons[group.entity],
+      id: group.entity,
+      label: group.label
+    })),
+    {
+      count: documentLinks.length,
+      icon: Files,
+      id: 'documents',
+      label: 'Documentos'
+    }
+  ];
+
+  return (
+    <div className="entity-workspace">
+      <div className="entity-workspace-hero">
+        <div>
+          <span className="entity-workspace-kicker">{workspaceTitle}</span>
+          <h2>{title}</h2>
+          <div className="entity-workspace-meta">
+            {status ? <Badge tone={getStatusTone(status)}>{humanize(status)}</Badge> : null}
+            <span>{currentId}</span>
+            {connectedClient ? (
+              <button
+                className="entity-inline-link"
+                onClick={() => onOpenRecord('clients', connectedClient)}
+                type="button"
+              >
+                {recordTitle(connectedClient, 'clients')}
+                <ArrowUpRight aria-hidden="true" size={13} />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="entity-workspace-primary-actions">
+          <button className="button button-secondary" onClick={() => onEdit(record)} type="button">
+            <Pencil aria-hidden="true" size={14} />
+            Editar
+          </button>
+          {getWorkspaceActions(entity, record).map((item) => {
+            const ActionIcon = item.icon;
+
+            return (
+              <button
+                className="button button-secondary"
+                disabled={Boolean(workspaceAction) || saving}
+                key={item.action}
+                onClick={() => onWorkspaceAction(item.action)}
+                type="button"
+              >
+                {workspaceAction === item.action ? (
+                  <Loader2 aria-hidden="true" className="spin-icon" size={14} />
+                ) : (
+                  <ActionIcon aria-hidden="true" size={14} />
+                )}
+                {workspaceAction === item.action ? 'Procesando' : item.label}
+              </button>
+            );
+          })}
+          {getConversionActions(entity, record).map((item) => {
+            const ActionIcon = item.icon;
+
+            return (
+              <button
+                className={item.primary ? 'button button-primary' : 'button button-secondary'}
+                disabled={Boolean(workspaceAction) || saving}
+                key={item.action}
+                onClick={() => onConvert(item)}
+                type="button"
+              >
+                {workspaceAction === item.action ? (
+                  <Loader2 aria-hidden="true" className="spin-icon" size={14} />
+                ) : (
+                  <ActionIcon aria-hidden="true" size={14} />
+                )}
+                {workspaceAction === item.action ? 'Procesando' : item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {nextAction ? (
+        <div className="entity-next-action">
+          <span>Próxima acción</span>
+          <strong>{nextAction}</strong>
+        </div>
+      ) : null}
+
+      <EntityFactGrid config={config} record={record} relatedRecords={relatedRecords} />
+      <EntityDocumentLinks links={documentLinks} />
+
+      {workspaceMessage ? (
+        <div className="entity-success" role="status">
+          {workspaceMessage}
+        </div>
+      ) : null}
+
+      <div className="entity-workspace-menu" aria-label={`Menú de ${title}`}>
+        {menuItems.map((item) => {
+          const MenuIcon = item.icon;
+
+          return (
+            <button
+              aria-pressed={activeSection === item.id}
+              className={
+                activeSection === item.id
+                  ? 'entity-workspace-menu-item entity-workspace-menu-item-active'
+                  : 'entity-workspace-menu-item'
+              }
+              key={item.id}
+              onClick={() => setActiveSection(item.id)}
+              type="button"
+            >
+              <MenuIcon aria-hidden="true" size={15} />
+              <span>{item.label}</span>
+              <strong>{item.count}</strong>
+            </button>
+          );
+        })}
+      </div>
+
+      {relatedLoading ? (
+        <div className="entity-related-loading">
+          <Loader2 aria-hidden="true" className="spin-icon" size={16} />
+          Cargando relaciones
+        </div>
+      ) : null}
+
+      {activeSection === 'overview' ? (
+        <div className="connection-overview-grid">
+          {groups.map((group) => {
+            const Icon = entityIcons[group.entity];
+            const firstRecord = group.records[0];
+
+            return (
+              <button
+                aria-label={`Ver ${group.label}`}
+                className="connection-overview-card"
+                key={group.entity}
+                onClick={() => setActiveSection(group.entity)}
+                type="button"
+              >
+                <span className="connection-overview-icon">
+                  <Icon aria-hidden="true" size={16} />
+                </span>
+                <span>
+                  <strong>{group.label}</strong>
+                  <small>
+                    {group.records.length > 0
+                      ? `${group.records.length} conectado${group.records.length === 1 ? '' : 's'}`
+                      : group.emptyText}
+                  </small>
+                </span>
+                {firstRecord ? <em>{recordTitle(firstRecord, group.entity)}</em> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : activeSection === 'documents' ? (
+        <DocumentsSection links={documentLinks} />
+      ) : activeGroup?.entity === 'tasks' && entity === 'projects' ? (
+        <ProjectTaskBoard group={activeGroup} onOpenRecord={onOpenRecord} />
+      ) : activeGroup ? (
+        <ConnectionList group={activeGroup} onOpenRecord={onOpenRecord} />
+      ) : null}
+
+      <button className="danger-link" disabled={saving} onClick={onDelete} type="button">
+        <Trash2 aria-hidden="true" size={14} />
+        Archivar
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,136 @@
+import { Save, X } from 'lucide-react';
+import { FormEvent } from 'react';
+
+import type { EntityPageConfig, FieldConfig, RelationKey } from '../../entities/meta';
+
+function EntityField({
+  field,
+  onChange,
+  options,
+  value
+}: {
+  field: FieldConfig;
+  onChange: (field: string, value: string) => void;
+  options?: Array<{ label: string; value: string }>;
+  value: string;
+}) {
+  const id = `entity-field-${field.name}`;
+  const selectOptions = options ?? field.options ?? [];
+  const hasCurrentValue = value && selectOptions.some((option) => option.value === value);
+
+  if (field.type === 'select') {
+    return (
+      <label className="entity-field" htmlFor={id}>
+        <span>{field.label}</span>
+        <select
+          aria-required={field.required}
+          id={id}
+          onChange={(event) => onChange(field.name, event.target.value)}
+          value={value}
+        >
+          <option value="">Seleccionar</option>
+          {value && !hasCurrentValue ? (
+            <option value={value}>{`Actual: ${value}`}</option>
+          ) : null}
+          {selectOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
+  if (field.type === 'textarea') {
+    return (
+      <label className="entity-field entity-field-wide" htmlFor={id}>
+        <span>{field.label}</span>
+        <textarea
+          aria-required={field.required}
+          id={id}
+          onChange={(event) => onChange(field.name, event.target.value)}
+          rows={4}
+          value={value}
+        />
+      </label>
+    );
+  }
+
+  return (
+    <label className="entity-field" htmlFor={id}>
+      <span>{field.label}</span>
+      <input
+        aria-required={field.required}
+        id={id}
+        inputMode={field.type === 'number' ? 'decimal' : undefined}
+        onChange={(event) => onChange(field.name, event.target.value)}
+        type={field.type ?? 'text'}
+        value={value}
+      />
+    </label>
+  );
+}
+
+export function EntityFormPanel({
+  config,
+  formMode,
+  formValues,
+  onClose,
+  onFieldChange,
+  onSubmit,
+  relationOptions,
+  routeLabel,
+  saving
+}: {
+  config: EntityPageConfig;
+  formMode: 'create' | 'edit';
+  formValues: Record<string, string>;
+  onClose: () => void;
+  onFieldChange: (field: string, value: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  relationOptions: Partial<Record<RelationKey, Array<{ label: string; value: string }>>>;
+  routeLabel: string;
+  saving: boolean;
+}) {
+  return (
+    <form className="entity-form" onSubmit={onSubmit}>
+      <div className="panel-header">
+        <div>
+          <h2>{formMode === 'edit' ? 'Editar' : 'Nuevo registro'}</h2>
+          <p>{routeLabel}</p>
+        </div>
+        <button
+          aria-label="Cerrar formulario"
+          className="icon-button"
+          onClick={onClose}
+          type="button"
+        >
+          <X aria-hidden="true" size={16} />
+        </button>
+      </div>
+
+      <div className="entity-form-grid">
+        {config.fields.map((field) => (
+          <EntityField
+            field={field}
+            key={field.name}
+            onChange={onFieldChange}
+            options={field.relation ? relationOptions[field.relation] : undefined}
+            value={formValues[field.name] ?? ''}
+          />
+        ))}
+      </div>
+
+      <div className="entity-form-actions">
+        <button className="button button-secondary" onClick={onClose} type="button">
+          Cancelar
+        </button>
+        <button className="button button-primary" disabled={saving} type="submit">
+          <Save aria-hidden="true" size={15} />
+          {saving ? 'Guardando' : 'Guardar'}
+        </button>
+      </div>
+    </form>
+  );
+}

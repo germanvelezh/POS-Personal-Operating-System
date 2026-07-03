@@ -1,0 +1,241 @@
+import { entityPageConfigs, relationLoadKeys } from '../../entities/configs';
+import {
+  entityLabels,
+  hasValue,
+  isOpenTask,
+  recordId,
+  recordTitle,
+  sameId,
+  type EntityPageConfig,
+  type RelatedRecords
+} from '../../entities/meta';
+import type { EntityKey, EntityRecord } from '../../services/entities';
+
+export type ConnectionGroup = {
+  description: string;
+  emptyText: string;
+  entity: EntityKey;
+  label: string;
+  records: EntityRecord[];
+};
+
+export type DocumentLink = {
+  label: string;
+  source: string;
+  url: string;
+};
+
+function getConnectionGroup(
+  entity: EntityKey,
+  records: EntityRecord[],
+  description: string,
+  emptyText: string
+): ConnectionGroup {
+  return {
+    description,
+    emptyText,
+    entity,
+    label: entityLabels[entity].label,
+    records
+  };
+}
+
+function clientConnectionGroups(record: EntityRecord, relatedRecords: RelatedRecords) {
+  const clientId = record.cliente_id;
+  const projects = (relatedRecords.projects ?? []).filter((project) =>
+    sameId(project, 'cliente_id', clientId)
+  );
+  const projectIds = new Set(projects.map((project) => String(project.proyecto_id ?? '')));
+  const ideas = (relatedRecords.ideas ?? []).filter((idea) =>
+    sameId(idea, 'cliente_id', clientId)
+  );
+  const opportunities = (relatedRecords.opportunities ?? []).filter((opportunity) =>
+    sameId(opportunity, 'cliente_id', clientId)
+  );
+  const invoices = (relatedRecords.invoices ?? []).filter((invoice) =>
+    sameId(invoice, 'cliente_id', clientId)
+  );
+  const tasks = (relatedRecords.tasks ?? []).filter(
+    (task) =>
+      isOpenTask(task) &&
+      (sameId(task, 'cliente_id', clientId) ||
+        projectIds.has(String(task.proyecto_id ?? '')))
+  );
+
+  return [
+    getConnectionGroup(
+      'projects',
+      projects,
+      'Proyectos activos, planeados o cerrados conectados a este cliente.',
+      'Este cliente todavía no tiene proyectos conectados.'
+    ),
+    getConnectionGroup(
+      'ideas',
+      ideas,
+      'Ideas nacidas desde el cliente o asociadas a su operación.',
+      'Este cliente todavía no tiene ideas asociadas.'
+    ),
+    getConnectionGroup(
+      'opportunities',
+      opportunities,
+      'Pipeline comercial y oportunidades vinculadas al cliente.',
+      'Este cliente todavía no tiene oportunidades.'
+    ),
+    getConnectionGroup(
+      'invoices',
+      invoices,
+      'Facturación, cobros y documentos económicos del cliente.',
+      'Este cliente todavía no tiene facturas.'
+    ),
+    getConnectionGroup(
+      'tasks',
+      tasks,
+      'Tareas abiertas de los proyectos de este cliente.',
+      'No hay tareas abiertas conectadas a este cliente.'
+    )
+  ];
+}
+
+function projectConnectionGroups(record: EntityRecord, relatedRecords: RelatedRecords) {
+  const projectId = record.proyecto_id;
+  const clientId = record.cliente_id;
+  const clients = (relatedRecords.clients ?? []).filter((client) =>
+    sameId(client, 'cliente_id', clientId)
+  );
+  const tasks = (relatedRecords.tasks ?? []).filter((task) =>
+    sameId(task, 'proyecto_id', projectId)
+  );
+  const ideas = (relatedRecords.ideas ?? []).filter(
+    (idea) =>
+      sameId(idea, 'proyecto_id', projectId) ||
+      (sameId(idea, 'origen', 'proyecto') && sameId(idea, 'origen_id', projectId))
+  );
+  const opportunities = (relatedRecords.opportunities ?? []).filter(
+    (opportunity) =>
+      sameId(opportunity, 'proyecto_id', projectId) ||
+      (sameId(opportunity, 'origen', 'proyecto') && sameId(opportunity, 'origen_id', projectId))
+  );
+  const invoices = (relatedRecords.invoices ?? []).filter((invoice) =>
+    sameId(invoice, 'proyecto_id', projectId)
+  );
+
+  return [
+    getConnectionGroup(
+      'tasks',
+      tasks,
+      'Tablero operativo del proyecto por estado.',
+      'Este proyecto todavía no tiene tareas.'
+    ),
+    getConnectionGroup(
+      'clients',
+      clients,
+      'Cliente dueño del contexto comercial y operativo.',
+      'No se pudo resolver el cliente conectado.'
+    ),
+    getConnectionGroup(
+      'ideas',
+      ideas,
+      'Ideas de origen, mejoras o aprendizajes del proyecto.',
+      'Este proyecto todavía no tiene ideas conectadas.'
+    ),
+    getConnectionGroup(
+      'opportunities',
+      opportunities,
+      'Oportunidades comerciales conectadas al proyecto.',
+      'Este proyecto todavía no tiene oportunidades conectadas.'
+    ),
+    getConnectionGroup(
+      'invoices',
+      invoices,
+      'Facturas y cobros vinculados al proyecto.',
+      'Este proyecto todavía no tiene facturas conectadas.'
+    )
+  ];
+}
+
+function genericConnectionGroups(entity: EntityKey, record: EntityRecord, relatedRecords: RelatedRecords) {
+  const config = entityPageConfigs[entity];
+  const currentId = recordId(record, config);
+  const clientId = record.cliente_id;
+  const projectId = record.proyecto_id;
+
+  return relationLoadKeys[entity]
+    .map((relatedEntity) => {
+      const records = (relatedRecords[relatedEntity] ?? []).filter((candidate) => {
+        if (relatedEntity === 'clients') {
+          return sameId(candidate, 'cliente_id', clientId);
+        }
+
+        if (relatedEntity === 'projects') {
+          return sameId(candidate, 'proyecto_id', projectId);
+        }
+
+        return (
+          sameId(candidate, 'cliente_id', clientId) ||
+          sameId(candidate, 'proyecto_id', projectId) ||
+          sameId(candidate, `${config.entity.slice(0, -1)}_id`, currentId) ||
+          sameId(candidate, 'origen_id', currentId)
+        );
+      });
+
+      return getConnectionGroup(
+        relatedEntity,
+        records,
+        `${entityLabels[relatedEntity].label} conectados a este registro.`,
+        `No hay ${entityLabels[relatedEntity].label.toLowerCase()} conectados.`
+      );
+    })
+    .filter((group) => group.entity !== entity);
+}
+
+export function getConnectionGroups(
+  entity: EntityKey,
+  record: EntityRecord,
+  relatedRecords: RelatedRecords
+) {
+  if (entity === 'clients') {
+    return clientConnectionGroups(record, relatedRecords);
+  }
+
+  if (entity === 'projects') {
+    return projectConnectionGroups(record, relatedRecords);
+  }
+
+  return genericConnectionGroups(entity, record, relatedRecords);
+}
+
+export function collectDocumentLinks(
+  config: EntityPageConfig,
+  record: EntityRecord,
+  groups: ConnectionGroup[]
+) {
+  const links: DocumentLink[] = [];
+
+  for (const link of config.linkFields) {
+    if (hasValue(record[link.field])) {
+      links.push({
+        label: link.label,
+        source: 'Registro actual',
+        url: String(record[link.field])
+      });
+    }
+  }
+
+  for (const group of groups) {
+    const groupConfig = entityPageConfigs[group.entity];
+
+    for (const relatedRecord of group.records) {
+      for (const link of groupConfig.linkFields) {
+        if (hasValue(relatedRecord[link.field])) {
+          links.push({
+            label: `${link.label} · ${recordTitle(relatedRecord, group.entity)}`,
+            source: entityLabels[group.entity].singular,
+            url: String(relatedRecord[link.field])
+          });
+        }
+      }
+    }
+  }
+
+  return links;
+}

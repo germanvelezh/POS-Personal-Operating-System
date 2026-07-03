@@ -7,7 +7,7 @@ import {
   type EntityKey,
   type EntityRecord
 } from '../../services/entities';
-import { entityLabels, entityRecordPath, recordTitle } from '../../pages/EntityPage';
+import { entityLabels, entityRecordPath, recordTitle } from '../../entities/meta';
 
 const paletteEntities: EntityKey[] = [
   'clients',

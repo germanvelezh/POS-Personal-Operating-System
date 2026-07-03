@@ -123,15 +123,28 @@ npm run typecheck
 npm run deploy:preview
 ```
 
-## Fase actual
+## Estado actual (2026-07-03)
 
-Fase 2 esta en progreso/completada a nivel backend base. La app ya tiene:
+MVP del PRD operativo de punta a punta:
 
-- Fase 0: shell ejecutivo, `/api/health`, build local y build Vercel.
-- Fase 1: OAuth Google en Vercel e inicializacion de Google Workspace desde
-  `/settings`.
-- Fase 2: schemas Zod, generacion de IDs, mapeo fila Sheets, repositorio
-  generico y fabrica de repositorios para las 20 hojas canonicas.
+- 16 modulos con CRUD en la UI (clientes, contactos, ideas, necesidades,
+  investigaciones, validaciones, oportunidades, propuestas, contratos,
+  proyectos, tareas, facturas, pagos, resultados, aprendizajes; hitos vive
+  dentro del workspace de proyecto) sobre las 20 hojas canonicas de Sheets.
+- Ficha 360 por registro con secciones conectadas, creacion inline de hitos
+  y pagos, y documentos vinculados.
+- Motor de conversiones con trazabilidad (idea a proyecto u oportunidad,
+  necesidad a idea/oportunidad/tarea/proyecto, oportunidad ganada a proyecto,
+  cierre de proyecto con resultado y aprendizaje) registrado en la hoja
+  Relaciones y en Log_Actividad.
+- Dashboard ejecutivo con KPIs, semaforos, funnel, donut de facturas, ideas
+  por estado, top 3 prioridades y generacion del reporte semanal.
+- Command palette (Cmd+K), quick create global, pipeline visual de
+  oportunidades, sorting y filtro por cliente en tablas.
 
-El siguiente bloque es Fase 3: APIs CRUD y UI operativa para clientes, ideas,
-proyectos, tareas, oportunidades y facturas.
+### Deploy Vercel: un solo proyecto
+
+Las funciones viven UNICAMENTE en `api/` (raiz). No recrear `apps/server/api`
+ni `apps/server/vercel.json`: un test lo verifica. El paquete raiz declara
+`"type": "module"` y los imports de `api/` usan extension `.js` — ambos son
+obligatorios para que las funciones corran en Vercel.

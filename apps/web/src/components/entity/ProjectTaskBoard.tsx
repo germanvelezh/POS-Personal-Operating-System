@@ -1,3 +1,4 @@
+import { useState, type DragEvent } from 'react';
 import { ArrowUpRight, SquareKanban } from 'lucide-react';
 
 import { entityRecordId, getStatusTone, humanize, recordTitle } from '../../entities/meta';
@@ -16,11 +17,33 @@ const taskBoardColumns = [
 
 export function ProjectTaskBoard({
   group,
-  onOpenRecord
+  onOpenRecord,
+  onStatusChange,
+  saving
 }: {
   group: ConnectionGroup;
   onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
+  onStatusChange: (task: EntityRecord, status: string) => void;
+  saving: boolean;
 }) {
+  const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
+
+  function handleDrop(event: DragEvent<HTMLElement>, status: string) {
+    event.preventDefault();
+    setDragOverColumn(null);
+
+    if (saving) {
+      return;
+    }
+
+    const id = event.dataTransfer.getData('text/plain');
+    const task = group.records.find((candidate) => entityRecordId(candidate, 'tasks') === id);
+
+    if (task && String(task.estado ?? '') !== status) {
+      onStatusChange(task, status);
+    }
+  }
+
   return (
     <section className="connection-section">
       <div className="connection-section-header">
@@ -30,7 +53,7 @@ export function ProjectTaskBoard({
           </span>
           <div>
             <h3>Tablero de tareas</h3>
-            <p>Gestión operativa por estado, prioridad y vencimiento.</p>
+            <p>Gestión operativa por estado, prioridad y vencimiento. Arrastra para mover.</p>
           </div>
         </div>
         <Badge tone="neutral">{group.records.length}</Badge>
@@ -41,7 +64,21 @@ export function ProjectTaskBoard({
           const tasks = group.records.filter((task) => task.estado === column.value);
 
           return (
-            <section className="task-board-column" key={column.value}>
+            <section
+              aria-label={`Columna ${column.label}`}
+              className={
+                dragOverColumn === column.value
+                  ? 'task-board-column drop-target'
+                  : 'task-board-column'
+              }
+              key={column.value}
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                setDragOverColumn(column.value);
+              }}
+              onDrop={(event) => handleDrop(event, column.value)}
+            >
               <div className="task-board-column-header">
                 <h4>{column.label}</h4>
                 <span>{tasks.length}</span>
@@ -51,7 +88,16 @@ export function ProjectTaskBoard({
                 <div className="task-board-empty">Sin tareas</div>
               ) : (
                 tasks.map((task) => (
-                  <article className="task-board-card" key={entityRecordId(task, 'tasks')}>
+                  <article
+                    className="task-board-card"
+                    draggable={!saving}
+                    key={entityRecordId(task, 'tasks')}
+                    onDragEnd={() => setDragOverColumn(null)}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData('text/plain', entityRecordId(task, 'tasks'));
+                      event.dataTransfer.effectAllowed = 'move';
+                    }}
+                  >
                     <div className="task-board-card-top">
                       <Badge tone={getStatusTone(task.prioridad)}>{humanize(task.prioridad)}</Badge>
                       {task.fecha_vencimiento ? (

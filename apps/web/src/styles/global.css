@@ -1627,6 +1627,33 @@ a:focus-visible {
   min-height: 360px;
 }
 
+.entity-empty-module strong {
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 640;
+}
+
+.entity-empty-module span {
+  max-width: 380px;
+}
+
+.task-board-card[draggable='true'],
+.pipeline-card[draggable='true'] {
+  cursor: grab;
+}
+
+.task-board-card[draggable='true']:active,
+.pipeline-card[draggable='true']:active {
+  cursor: grabbing;
+}
+
+.task-board-column.drop-target,
+.pipeline-column.drop-target {
+  outline: 1.5px dashed var(--blue);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--blue) 5%, transparent);
+}
+
 .entity-form {
   display: grid;
   gap: 14px;

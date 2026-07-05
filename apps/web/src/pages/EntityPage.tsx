@@ -24,6 +24,7 @@ import {
 } from '../entities/configs';
 import {
   archiveStates,
+  entityEmptyCopy,
   entityLabels,
   entityRecordId,
   entityRecordPath,
@@ -435,6 +436,34 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     }
   }
 
+  async function handleConnectedTaskStatusChange(task: EntityRecord, status: string) {
+    const id = entityRecordId(task, 'tasks');
+
+    if (!id) {
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      const updated = await updateEntityRecord('tasks', id, { estado: status });
+
+      setRelatedRecords((current) => ({
+        ...current,
+        tasks: (current.tasks ?? []).map((candidate) =>
+          entityRecordId(candidate, 'tasks') === id ? updated : candidate
+        )
+      }));
+    } catch (statusError) {
+      setError(
+        statusError instanceof Error ? statusError.message : 'No se pudo mover la tarea.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function resolveClientLabel(clientId: string) {
     return clientFilterOptions.find((option) => option.value === clientId)?.label ?? '';
   }
@@ -627,13 +656,20 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               <span>Cargando datos</span>
             </div>
           ) : filteredRecords.length === 0 ? (
-            <div className="entity-empty">
-              <span>Sin registros</span>
-              <button className="link-button" onClick={openCreateForm} type="button">
-                Crear primero
-                <ArrowUpRight aria-hidden="true" size={14} />
-              </button>
-            </div>
+            records.length === 0 ? (
+              <div className="entity-empty entity-empty-module">
+                <strong>{entityEmptyCopy[entity].title}</strong>
+                <span>{entityEmptyCopy[entity].hint}</span>
+                <button className="link-button" onClick={openCreateForm} type="button">
+                  Crear {entityLabels[entity].singular.toLowerCase()}
+                  <ArrowUpRight aria-hidden="true" size={14} />
+                </button>
+              </div>
+            ) : (
+              <div className="entity-empty">
+                <span>Sin resultados con los filtros actuales</span>
+              </div>
+            )
           ) : (
             <EntityTable
               config={config}
@@ -674,6 +710,9 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               onDelete={() => setConfirmingDelete(true)}
               onEdit={openEditForm}
               onOpenRecord={openConnectedRecord}
+              onTaskStatusChange={(task, status) =>
+                void handleConnectedTaskStatusChange(task, status)
+              }
               onWorkspaceAction={(action) => void handleWorkspaceAction(action)}
               record={selectedRecord}
               relatedLoading={relatedLoading}

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
 
@@ -2008,6 +2008,152 @@ describe('Startup OS Personal shell', () => {
       proyecto_id: 'PRO-1',
       titulo: 'Entrega fase 1'
     });
+  });
+
+  it('shows module-specific copy in empty states', async () => {
+    vi.stubGlobal('fetch', connectedEntityFetchMock());
+    window.history.pushState({}, '', '/ideas');
+
+    render(<App />);
+
+    expect(await screen.findByText('Aún no hay ideas')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Captura ideas para priorizarlas y convertirlas/i)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Crear idea/i })).toBeInTheDocument();
+  });
+
+  it('moves a task between kanban columns with drag and drop', async () => {
+    let taskPatch: Record<string, unknown> | null = null;
+    const task = {
+      tarea_id: 'TAR-1',
+      titulo: 'Maqueta home',
+      estado: 'pendiente',
+      prioridad: 'media',
+      proyecto_id: 'PRO-1'
+    };
+    const baseMock = connectedEntityFetchMock({
+      projects: [
+        {
+          proyecto_id: 'PRO-1',
+          titulo: 'Proyecto Web',
+          estado: 'activo',
+          cliente_id: 'CLI-1'
+        }
+      ],
+      tasks: [task]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/tasks/TAR-1' && init?.method === 'PUT') {
+        taskPatch = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'tasks',
+            record: { ...task, estado: 'en_progreso' }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/projects/PRO-1');
+
+    render(<App />);
+
+    const card = (await screen.findByText('Maqueta home')).closest('article');
+    const column = screen.getByRole('region', { name: 'Columna En progreso' });
+    const dataTransfer = {
+      data: {} as Record<string, string>,
+      dropEffect: '',
+      effectAllowed: '',
+      getData(key: string) {
+        return this.data[key] ?? '';
+      },
+      setData(key: string, value: string) {
+        this.data[key] = value;
+      }
+    };
+
+    fireEvent.dragStart(card as HTMLElement, { dataTransfer });
+    fireEvent.dragOver(column, { dataTransfer });
+    fireEvent.drop(column, { dataTransfer });
+
+    expect(await screen.findByText('Gestión operativa por estado, prioridad y vencimiento. Arrastra para mover.')).toBeInTheDocument();
+    expect(taskPatch).toMatchObject({ estado: 'en_progreso' });
+  });
+
+  it('moves a pipeline card between stages with drag and drop', async () => {
+    const user = userEvent.setup();
+    let stagePatch: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', nombre: 'Acme SAS', estado: 'activo' }],
+      opportunities: [
+        {
+          oportunidad_id: 'OPP-1',
+          titulo: 'Licencias FinData',
+          estado: 'nueva',
+          cliente_id: 'CLI-1',
+          valor_estimado: 45000
+        }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/opportunities/OPP-1' && init?.method === 'PUT') {
+        stagePatch = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'opportunities',
+            record: {
+              oportunidad_id: 'OPP-1',
+              titulo: 'Licencias FinData',
+              estado: 'calificada',
+              cliente_id: 'CLI-1',
+              valor_estimado: 45000
+            }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/opportunities');
+
+    render(<App />);
+
+    const viewToggle = await screen.findByRole('group', { name: /Modo de vista/i });
+
+    await user.click(within(viewToggle).getByRole('button', { name: /^Pipeline$/i }));
+
+    const card = (await screen.findByText('Licencias FinData')).closest('article');
+    const column = screen.getByRole('listitem', { name: /Etapa Calificada/i });
+    const dataTransfer = {
+      data: {} as Record<string, string>,
+      dropEffect: '',
+      effectAllowed: '',
+      getData(key: string) {
+        return this.data[key] ?? '';
+      },
+      setData(key: string, value: string) {
+        this.data[key] = value;
+      }
+    };
+
+    fireEvent.dragStart(card as HTMLElement, { dataTransfer });
+    fireEvent.dragOver(column, { dataTransfer });
+    fireEvent.drop(column, { dataTransfer });
+
+    expect(await screen.findByRole('list')).toBeInTheDocument();
+    expect(stagePatch).toMatchObject({ estado: 'calificada' });
   });
 
   it('shows the opportunity pipeline and moves a card between stages', async () => {

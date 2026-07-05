@@ -43,6 +43,7 @@ export function EntityWorkspace({
   onDelete,
   onEdit,
   onOpenRecord,
+  onTaskStatusChange,
   onWorkspaceAction,
   record,
   relatedLoading,
@@ -58,6 +59,7 @@ export function EntityWorkspace({
   onDelete: () => void;
   onEdit: (record: EntityRecord) => void;
   onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
+  onTaskStatusChange: (task: EntityRecord, status: string) => void;
   onWorkspaceAction: (action: WorkspaceAction) => void;
   record: EntityRecord;
   relatedLoading: boolean;
@@ -267,7 +269,12 @@ export function EntityWorkspace({
       ) : activeSection === 'documents' ? (
         <DocumentsSection links={documentLinks} />
       ) : activeGroup?.entity === 'tasks' && entity === 'projects' ? (
-        <ProjectTaskBoard group={activeGroup} onOpenRecord={onOpenRecord} />
+        <ProjectTaskBoard
+          group={activeGroup}
+          onOpenRecord={onOpenRecord}
+          onStatusChange={onTaskStatusChange}
+          saving={saving}
+        />
       ) : activeGroup ? (
         <>
           {activeGroup.entity === 'milestones' && entity === 'projects' ? (

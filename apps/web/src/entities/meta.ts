@@ -247,6 +247,73 @@ export function entityRecordPath(entity: EntityKey, record: EntityRecord) {
   return id ? `${entityLabels[entity].path}/${id}` : entityLabels[entity].path;
 }
 
+export const entityEmptyCopy: Record<EntityKey, { hint: string; title: string }> = {
+  clients: {
+    hint: 'Registra tu primer cliente para conectar proyectos, facturas y su ficha 360.',
+    title: 'Aún no hay clientes'
+  },
+  contacts: {
+    hint: 'Guarda las personas clave de cada cliente con su rol e influencia.',
+    title: 'Aún no hay contactos'
+  },
+  contracts: {
+    hint: 'Formaliza acuerdos con vigencia, condiciones de pago y su doc generado.',
+    title: 'Aún no hay contratos'
+  },
+  ideas: {
+    hint: 'Captura ideas para priorizarlas y convertirlas en proyectos u oportunidades.',
+    title: 'Aún no hay ideas'
+  },
+  invoices: {
+    hint: 'Emite y controla cobros: por facturar, pagadas y vencidas.',
+    title: 'Aún no hay facturas'
+  },
+  learnings: {
+    hint: 'Captura qué funcionó y qué no al cerrar proyectos e ideas.',
+    title: 'Aún no hay aprendizajes'
+  },
+  milestones: {
+    hint: 'Compromete entregas con fecha y monto dentro de cada proyecto.',
+    title: 'Aún no hay hitos'
+  },
+  needs: {
+    hint: 'Registra dolores detectados antes de convertirlos en ideas u oportunidades.',
+    title: 'Aún no hay necesidades'
+  },
+  opportunities: {
+    hint: 'Arranca el pipeline comercial con valor estimado, probabilidad y etapa.',
+    title: 'Aún no hay oportunidades'
+  },
+  payments: {
+    hint: 'Registra abonos y pagos aplicados a cada factura.',
+    title: 'Aún no hay pagos'
+  },
+  projects: {
+    hint: 'Crea un proyecto para gestionar tareas, hitos y facturación en un solo lugar.',
+    title: 'Aún no hay proyectos'
+  },
+  proposals: {
+    hint: 'Crea propuestas con alcance y precio, y genera su doc con un clic.',
+    title: 'Aún no hay propuestas'
+  },
+  research: {
+    hint: 'Documenta hallazgos y conclusiones ligados a ideas, clientes o proyectos.',
+    title: 'Aún no hay investigaciones'
+  },
+  results: {
+    hint: 'Mide lo entregado: valor esperado contra valor real por proyecto o cliente.',
+    title: 'Aún no hay resultados'
+  },
+  tasks: {
+    hint: 'Divide los proyectos en tareas con prioridad y fecha de vencimiento.',
+    title: 'Aún no hay tareas'
+  },
+  validations: {
+    hint: 'Registra hipótesis con método y resultado para decidir con evidencia.',
+    title: 'Aún no hay validaciones'
+  }
+};
+
 export function sameId(record: EntityRecord, field: string, value: unknown) {
   const target = String(value ?? '').trim();
 

@@ -331,6 +331,7 @@ export function DashboardPage() {
               <span>Proyecto</span>
               <span>Estado</span>
               <span>Semáforo</span>
+              <span>Progreso</span>
               <span>Fecha</span>
             </div>
             {dashboard.topProjects.length > 0 ? (
@@ -342,6 +343,25 @@ export function DashboardPage() {
                     <i className={`traffic-dot traffic-${trafficClass(project.traffic)}`} />
                     {humanize(project.traffic)}
                   </span>
+                  {typeof project.progress === 'number' ? (
+                    <span
+                      aria-label={`Progreso ${project.progress}%`}
+                      className="progress-inline"
+                      role="img"
+                    >
+                      <span className="progress-track">
+                        <span
+                          className={`progress-fill traffic-${trafficClass(project.traffic)}`}
+                          style={{ width: `${Math.min(100, Math.max(0, project.progress))}%` }}
+                        />
+                      </span>
+                      <span className="progress-value">{project.progress}%</span>
+                    </span>
+                  ) : (
+                    <span className="progress-inline">
+                      <span className="progress-value">—</span>
+                    </span>
+                  )}
                   <time>{formatDate(project.deadline)}</time>
                 </div>
               ))

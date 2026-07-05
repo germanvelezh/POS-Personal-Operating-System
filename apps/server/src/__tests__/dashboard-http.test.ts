@@ -219,6 +219,8 @@ describe('dashboard HTTP handler', () => {
       }
     });
     expect(response.body).toHaveProperty('topProjects.0.traffic', 'rojo');
+    expect(response.body).toHaveProperty('topProjects.0.progress', null);
+    expect(response.body).toHaveProperty('topProjects.1.progress', 33);
     expect(response.body).toHaveProperty('ideasByStatus.capturada', 1);
     expect(response.body).toHaveProperty('ideasByStatus.aprobada', 1);
     expect(response.body).toHaveProperty('priorities.0.title', 'Llamar al cliente');
@@ -264,5 +266,6 @@ describe('dashboard HTTP handler', () => {
     });
     expect(response.body).toHaveProperty('topProjects.0.traffic', 'amarillo');
     expect(response.body).toHaveProperty('topProjects.0.tone', 'warning');
+    expect(response.body).toHaveProperty('topProjects.0.progress', 0);
   });
 });

@@ -881,7 +881,39 @@ a:focus-visible {
 }
 
 .project-table .data-row {
-  grid-template-columns: minmax(160px, 1.4fr) minmax(88px, 0.8fr) minmax(120px, 1fr) 68px;
+  grid-template-columns:
+    minmax(150px, 1.3fr) minmax(80px, 0.7fr) minmax(104px, 0.9fr) minmax(110px, 1fr) 68px;
+}
+
+.progress-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.progress-track {
+  flex: 1;
+  min-width: 44px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 160ms ease;
+}
+
+.progress-value {
+  min-width: 34px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .activity-table .data-row {

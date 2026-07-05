@@ -13,6 +13,7 @@ export type DashboardPriority = {
 export type DashboardProject = {
   deadline: string;
   id: string;
+  progress?: number | null;
   state: string;
   title: string;
   tone: DashboardTone;

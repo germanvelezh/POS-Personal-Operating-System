@@ -566,14 +566,26 @@ function buildDashboardPayload(
             : rankDelta;
         })
         .slice(0, 5)
-        .map((project) => ({
-          deadline: asText(project.fecha_fin_estimada),
-          id: asText(project.proyecto_id),
-          state: asText(project.estado),
-          title: asText(project.titulo),
-          traffic: resolveTraffic(project),
-          tone: trafficTone(resolveTraffic(project))
-        })),
+        .map((project) => {
+          const id = asText(project.proyecto_id);
+          const projectTasks = taskRecords.filter(
+            (task) => asText(task.proyecto_id) === id && asText(task.estado) !== 'cancelada'
+          );
+          const doneTasks = projectTasks.filter((task) => asText(task.estado) === 'terminada');
+
+          return {
+            deadline: asText(project.fecha_fin_estimada),
+            id,
+            progress:
+              projectTasks.length > 0
+                ? Math.round((doneTasks.length / projectTasks.length) * 100)
+                : null,
+            state: asText(project.estado),
+            title: asText(project.titulo),
+            traffic: resolveTraffic(project),
+            tone: trafficTone(resolveTraffic(project))
+          };
+        }),
       funnel: buildFunnel(opportunityRecords)
     };
   });

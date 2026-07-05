@@ -993,6 +993,7 @@ describe('Startup OS Personal shell', () => {
               {
                 deadline: '2026-06-29',
                 id: 'PRO-2',
+                progress: 45,
                 state: 'activo',
                 title: 'Proyecto rojo',
                 traffic: 'rojo'
@@ -1045,6 +1046,8 @@ describe('Startup OS Personal shell', () => {
 
     expect(await screen.findByText('Llamar al cliente')).toBeInTheDocument();
     expect(screen.getByText('Proyecto rojo')).toBeInTheDocument();
+    expect(screen.getByText('45%')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Progreso 45%' })).toBeInTheDocument();
     expect(screen.getByText('Objetos sin próxima acción')).toBeInTheDocument();
     expect(screen.getByText('Acme SAS')).toBeInTheDocument();
     expect(screen.getAllByText('$ 3.000').length).toBeGreaterThan(0);

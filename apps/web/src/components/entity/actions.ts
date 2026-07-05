@@ -72,6 +72,26 @@ export function getWorkspaceActions(entity: EntityKey, record: EntityRecord): Wo
     ];
   }
 
+  if (entity === 'proposals') {
+    return [
+      {
+        action: 'generate_proposal',
+        icon: FilePlus2,
+        label: record.doc_url ? 'Regenerar doc propuesta' : 'Generar doc propuesta'
+      }
+    ];
+  }
+
+  if (entity === 'contracts') {
+    return [
+      {
+        action: 'generate_contract',
+        icon: FilePlus2,
+        label: record.doc_url ? 'Regenerar doc contrato' : 'Generar doc contrato'
+      }
+    ];
+  }
+
   return [];
 }
 

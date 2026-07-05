@@ -273,6 +273,139 @@ describe('workspace HTTP handler', () => {
     );
   });
 
+  it('generates a proposal document and links it to the record', async () => {
+    const repositories = createRepositories() as ReturnType<typeof createRepositories> & {
+      proposals?: unknown;
+    };
+    const proposals = {
+      get: vi.fn(async (id) => ({
+        alcance: 'Sitio web y campañas de captación',
+        cliente_id: 'CLI-1',
+        estado: 'enviada',
+        moneda: 'COP',
+        precio: 8000000,
+        propuesta_id: id,
+        titulo: 'Captación de leads'
+      })),
+      update: vi.fn(async (id, patch) => ({ propuesta_id: id, ...patch }))
+    };
+    repositories.proposals = proposals;
+    const adapter = createWorkspaceAdapter();
+    const repositoriesFactory: WorkspaceRepositoriesFactory = vi.fn(
+      async () => repositories as never
+    );
+    const adapterFactory: WorkspaceAdapterFactory = vi.fn(async () => adapter);
+
+    const response = await buildWorkspaceResponse({
+      body: { action: 'generate_proposal', entity: 'proposals', id: 'PRP-1' },
+      cookieHeader,
+      method: 'POST',
+      repositoriesFactory,
+      adapterFactory,
+      now: () => new Date('2026-06-24T12:00:00.000Z'),
+      source
+    });
+
+    expect(response.status).toBe(200);
+    expect(adapter.createDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        folderId: 'folder-1',
+        title: 'Propuesta - Captación de leads'
+      })
+    );
+    expect(adapter.createDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        placeholders: expect.objectContaining({
+          '{{cliente}}': 'Acme SAS',
+          '{{descripcion}}': expect.stringContaining('Precio:'),
+          '{{estado}}': 'enviada',
+          '{{titulo}}': 'Captación de leads'
+        })
+      })
+    );
+    expect(proposals.update).toHaveBeenCalledWith(
+      'PRP-1',
+      {
+        doc_id: 'doc-1',
+        doc_url: 'https://docs.google.com/document/d/doc-1/edit'
+      },
+      { actor: 'Germán' }
+    );
+    expect(repositories.documents.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entidad_id: 'PRP-1',
+        entidad_tipo: 'proposals',
+        tipo: 'propuesta'
+      }),
+      { actor: 'Germán' }
+    );
+  });
+
+  it('generates a contract document and links it to the record', async () => {
+    const repositories = createRepositories() as ReturnType<typeof createRepositories> & {
+      contracts?: unknown;
+    };
+    const contracts = {
+      get: vi.fn(async (id) => ({
+        cliente_id: 'CLI-1',
+        condiciones_pago: '50% anticipo, 50% contra entrega',
+        contrato_id: id,
+        estado: 'borrador',
+        titulo: 'Retainer anual',
+        vigencia_fin: '2027-06-30',
+        vigencia_inicio: '2026-07-01'
+      })),
+      update: vi.fn(async (id, patch) => ({ contrato_id: id, ...patch }))
+    };
+    repositories.contracts = contracts;
+    const adapter = createWorkspaceAdapter();
+    const repositoriesFactory: WorkspaceRepositoriesFactory = vi.fn(
+      async () => repositories as never
+    );
+    const adapterFactory: WorkspaceAdapterFactory = vi.fn(async () => adapter);
+
+    const response = await buildWorkspaceResponse({
+      body: { action: 'generate_contract', entity: 'contracts', id: 'CON-1' },
+      cookieHeader,
+      method: 'POST',
+      repositoriesFactory,
+      adapterFactory,
+      now: () => new Date('2026-06-24T12:00:00.000Z'),
+      source
+    });
+
+    expect(response.status).toBe(200);
+    expect(adapter.createDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        folderId: 'folder-1',
+        title: 'Contrato - Retainer anual'
+      })
+    );
+    expect(adapter.createDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        placeholders: expect.objectContaining({
+          '{{descripcion}}': expect.stringContaining('Vigencia: 2026-07-01 a 2027-06-30')
+        })
+      })
+    );
+    expect(contracts.update).toHaveBeenCalledWith(
+      'CON-1',
+      {
+        doc_id: 'doc-1',
+        doc_url: 'https://docs.google.com/document/d/doc-1/edit'
+      },
+      { actor: 'Germán' }
+    );
+    expect(repositories.documents.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entidad_id: 'CON-1',
+        entidad_tipo: 'contracts',
+        tipo: 'contrato'
+      }),
+      { actor: 'Germán' }
+    );
+  });
+
   it('lists generated documents through the workspace endpoint', async () => {
     const repositories = createRepositories();
     const repositoriesFactory: WorkspaceRepositoriesFactory = vi.fn(

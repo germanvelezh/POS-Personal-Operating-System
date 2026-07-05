@@ -13,9 +13,11 @@ export type WorkspaceAction =
   | 'create_project_structure'
   | 'detect_overdue_invoices'
   | 'detect_overdue_tasks'
+  | 'generate_contract'
   | 'generate_idea_brief'
   | 'generate_invoice'
   | 'generate_project_brief'
+  | 'generate_proposal'
   | 'generate_research_doc'
   | 'generate_weekly_report'
   | 'list_missing_next_actions'
@@ -327,9 +329,11 @@ async function recordDocument({
   repositories: EntityRepositories;
   title: string;
   type:
+    | 'contrato'
     | 'factura'
     | 'idea_brief'
     | 'investigacion'
+    | 'propuesta'
     | 'proyecto_brief'
     | 'reporte';
 }) {
@@ -520,6 +524,109 @@ async function generateResearchDoc(
     repositories,
     title,
     type: 'investigacion'
+  });
+
+  return { document, documentRecord, record };
+}
+
+async function generateProposalDoc(
+  { adapter, now, repositories }: WorkspaceActionContext,
+  id: string
+) {
+  const proposal = await repositories.proposals.get(id);
+  const folderId = await resolveProjectParent(repositories, adapter, proposal.cliente_id);
+  const date = dateKey(now());
+  const title = `Propuesta - ${asText(proposal.titulo)}`;
+  const description = [
+    asText(proposal.alcance),
+    proposal.precio ? `Precio: ${formatMoney(proposal.precio, proposal.moneda)}` : ''
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const placeholders = {
+    '{{cliente}}': await getClientName(repositories, proposal.cliente_id),
+    '{{descripcion}}': description,
+    '{{estado}}': asText(proposal.estado),
+    '{{fecha}}': date,
+    '{{proxima_accion}}': 'Enviar propuesta y agendar seguimiento',
+    '{{titulo}}': asText(proposal.titulo)
+  };
+  const document = await adapter.createDocument({
+    content: documentContent(title, placeholders),
+    folderId,
+    placeholders,
+    templateId: await optionalConfig(repositories, 'TEMPLATE_PROPOSAL_ID'),
+    title
+  });
+  const record = await repositories.proposals.update(
+    id,
+    {
+      doc_id: document.id,
+      doc_url: document.url
+    },
+    { actor: ACTOR }
+  );
+  const documentRecord = await recordDocument({
+    document,
+    driveFolderId: folderId,
+    entityId: id,
+    entityType: 'proposals',
+    repositories,
+    title,
+    type: 'propuesta'
+  });
+
+  return { document, documentRecord, record };
+}
+
+async function generateContractDoc(
+  { adapter, now, repositories }: WorkspaceActionContext,
+  id: string
+) {
+  const contract = await repositories.contracts.get(id);
+  const folderId = await resolveProjectParent(repositories, adapter, contract.cliente_id);
+  const date = dateKey(now());
+  const title = `Contrato - ${asText(contract.titulo)}`;
+  const vigencia = [asText(contract.vigencia_inicio), asText(contract.vigencia_fin)]
+    .filter(Boolean)
+    .join(' a ');
+  const description = [
+    vigencia ? `Vigencia: ${vigencia}` : '',
+    asText(contract.condiciones_pago) ? `Condiciones de pago: ${asText(contract.condiciones_pago)}` : ''
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const placeholders = {
+    '{{cliente}}': await getClientName(repositories, contract.cliente_id),
+    '{{descripcion}}': description,
+    '{{estado}}': asText(contract.estado),
+    '{{fecha}}': date,
+    '{{proxima_accion}}': 'Firmar contrato y archivar en Drive',
+    '{{titulo}}': asText(contract.titulo)
+  };
+  const document = await adapter.createDocument({
+    content: documentContent(title, placeholders),
+    folderId,
+    placeholders,
+    templateId: await optionalConfig(repositories, 'TEMPLATE_CONTRACT_ID'),
+    title
+  });
+  const record = await repositories.contracts.update(
+    id,
+    {
+      doc_id: document.id,
+      doc_url: document.url
+    },
+    { actor: ACTOR }
+  );
+  const documentRecord = await recordDocument({
+    document,
+    driveFolderId: folderId,
+    entityId: id,
+    entityType: 'contracts',
+    repositories,
+    title,
+    type: 'contrato'
   });
 
   return { document, documentRecord, record };
@@ -1024,6 +1131,20 @@ export async function runWorkspaceAction(input: WorkspaceActionInput, context: W
     return {
       action: input.action,
       ...(await generateResearchDoc(context, input.id))
+    };
+  }
+
+  if (input.action === 'generate_proposal') {
+    return {
+      action: input.action,
+      ...(await generateProposalDoc(context, input.id))
+    };
+  }
+
+  if (input.action === 'generate_contract') {
+    return {
+      action: input.action,
+      ...(await generateContractDoc(context, input.id))
     };
   }
 

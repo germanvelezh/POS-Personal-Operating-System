@@ -1,0 +1,176 @@
+.button,
+.icon-button,
+.quick-action,
+.link-button,
+.danger-link,
+.segment-tab,
+.shortcut-grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 720;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.button {
+  min-height: 38px;
+  gap: 8px;
+  border: 1px solid transparent;
+  padding: 0 13px;
+  font-size: 0.86rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+  transform: none;
+}
+
+.button:disabled:hover {
+  transform: none;
+}
+
+.button:hover,
+.quick-action:hover,
+.shortcut-grid button:hover,
+.segment-tab:hover {
+  transform: translateY(-1px);
+}
+
+.button-primary {
+  background: linear-gradient(180deg, #1476ea 0%, #075fc9 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(10, 102, 216, 0.2);
+}
+
+.topbar-actions .button {
+  flex: 0 0 auto;
+}
+
+.topbar-actions .button-primary {
+  min-width: 128px;
+}
+
+.button-secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+
+.button-quiet {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--blue);
+}
+
+.spin-icon {
+  animation: spin 900ms linear infinite;
+}
+
+.page-frame {
+  padding: 24px;
+}
+
+.dashboard-page,
+.module-page {
+  width: min(100%, 1360px);
+  margin: 0 auto;
+}
+
+.hero-row,
+.module-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.hero-row h1,
+.module-hero h1,
+.page-heading h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: clamp(1.75rem, 2.2vw, 2.35rem);
+  font-weight: 820;
+  line-height: 1.08;
+}
+
+.hero-row p,
+.module-hero p,
+.page-heading p {
+  margin-top: 6px;
+  color: var(--text-soft);
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+
+.module-title-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.module-icon {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--blue);
+  box-shadow: var(--shadow-soft);
+}
+
+.badge {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 0 9px;
+  font-size: 0.73rem;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+.badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.badge-neutral {
+  background: var(--surface-strong);
+  color: var(--text-muted);
+}
+
+.badge-warning {
+  background: var(--amber-soft);
+  color: #9a5a05;
+}
+
+.badge-success {
+  background: var(--green-soft);
+  color: #13783c;
+}
+
+.badge-danger {
+  background: var(--red-soft);
+  color: #ba1c1c;
+}
+
+.badge-info {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+

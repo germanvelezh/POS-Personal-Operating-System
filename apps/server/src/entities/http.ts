@@ -11,7 +11,8 @@ import {
 } from './config.js';
 import {
   prepareClientFolderFields,
-  prepareProjectFolderFields
+  prepareProjectFolderFields,
+  refreshProjectTraffic
 } from '../workspace/actions.js';
 import type { WorkspaceAdapter } from '../workspace/googleWorkspaceAdapter.js';
 
@@ -372,10 +373,18 @@ export async function buildEntityCollectionResponse({
       workspaceAdapterFactory
     });
 
+    const record = (await repository.create(payload as never, {
+      actor: 'Germán'
+    })) as Record<string, unknown>;
+
+    if (entity === 'tasks') {
+      await refreshProjectTraffic(resolved.repositories, record.proyecto_id);
+    }
+
     return {
       body: {
         entity,
-        record: await repository.create(payload as never, { actor: 'Germán' })
+        record
       },
       status: 201
     };
@@ -432,10 +441,16 @@ export async function buildEntityItemResponse({
     }
 
     if (method === 'DELETE') {
+      const record = (await repository.delete(id, { actor: 'Germán' })) as Record<string, unknown>;
+
+      if (entity === 'tasks') {
+        await refreshProjectTraffic(resolved.repositories, record.proyecto_id);
+      }
+
       return {
         body: {
           entity,
-          record: await repository.delete(id, { actor: 'Germán' })
+          record
         },
         status: 200
       };
@@ -451,11 +466,18 @@ export async function buildEntityItemResponse({
       source,
       workspaceAdapterFactory
     });
+    const record = (await repository.update(id, payload as never, {
+      actor: 'Germán'
+    })) as Record<string, unknown>;
+
+    if (entity === 'tasks') {
+      await refreshProjectTraffic(resolved.repositories, record.proyecto_id);
+    }
 
     return {
       body: {
         entity,
-        record: await repository.update(id, payload as never, { actor: 'Germán' })
+        record
       },
       status: 200
     };

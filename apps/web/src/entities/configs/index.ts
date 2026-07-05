@@ -446,6 +446,7 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
     fields: [
       { label: 'Concepto', name: 'concepto', required: true },
       { label: 'Cliente', name: 'cliente_id', relation: 'clients', required: true, type: 'select' },
+      { label: 'Proyecto', name: 'proyecto_id', relation: 'projects', type: 'select' },
       { label: 'Valor', name: 'valor', required: true, type: 'number' },
       {
         label: 'Estado',

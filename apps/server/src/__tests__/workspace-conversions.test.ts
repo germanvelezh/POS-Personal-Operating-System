@@ -351,6 +351,67 @@ describe('workspace conversions HTTP handler', () => {
     expect(repositories.projects.update).not.toHaveBeenCalled();
   });
 
+  it('adds Drive folder fields when converting an idea into a project', async () => {
+    const repositories = createRepositories();
+    repositories.configuration.get.mockImplementation(async (key) => ({
+      clave: key,
+      valor:
+        key === 'DRIVE_ROOT_FOLDER_ID'
+          ? 'root-folder'
+          : key === 'CLIENTE_INTERNO_ID'
+            ? 'CLI-INT'
+            : ''
+    }));
+    const ensureFolder = vi.fn(async ({ name }: { name: string }) => ({
+      id: `FOL-${name}`,
+      name,
+      url: `https://drive.google.com/drive/folders/${name}`
+    }));
+
+    const response = await buildWorkspaceResponse({
+      adapterFactory: vi.fn(async () => ({ ensureFolder }) as never),
+      body: { action: 'convert_idea_to_project', entity: 'ideas', id: 'IDE-1' },
+      cookieHeader,
+      method: 'POST',
+      repositoriesFactory: createRepositoriesFactory(repositories),
+      source
+    });
+
+    expect(response.status).toBe(200);
+    expect(ensureFolder).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Proyecto - Reporte semanal', parentId: 'root-folder' })
+    );
+    expect(repositories.projects.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        drive_folder_id: 'FOL-Proyecto - Reporte semanal',
+        drive_folder_url: expect.stringContaining('https://drive.google.com/')
+      }),
+      { actor: 'Germán' }
+    );
+  });
+
+  it('completes the conversion even if the Drive folder cannot be created', async () => {
+    const repositories = createRepositories();
+    const ensureFolder = vi.fn(async () => {
+      throw new Error('drive unavailable');
+    });
+
+    const response = await buildWorkspaceResponse({
+      adapterFactory: vi.fn(async () => ({ ensureFolder }) as never),
+      body: { action: 'convert_idea_to_project', entity: 'ideas', id: 'IDE-1' },
+      cookieHeader,
+      method: 'POST',
+      repositoriesFactory: createRepositoriesFactory(repositories),
+      source
+    });
+
+    expect(response.status).toBe(200);
+    expect(repositories.projects.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({ drive_folder_id: expect.anything() }),
+      { actor: 'Germán' }
+    );
+  });
+
   it('rejects converting an idea that was already converted without writing', async () => {
     const repositories = createRepositories();
     repositories.ideas.get.mockResolvedValueOnce({

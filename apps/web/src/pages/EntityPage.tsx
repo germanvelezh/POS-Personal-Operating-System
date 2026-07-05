@@ -384,7 +384,11 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       setClosingProject(false);
 
       if (action === 'close_project') {
-        setWorkspaceMessage('Proyecto cerrado. Resultado y aprendizaje registrados.');
+        setWorkspaceMessage(
+          result.learning
+            ? 'Proyecto cerrado. Resultado y aprendizaje registrados.'
+            : 'Proyecto cerrado. Resultado registrado.'
+        );
       } else if (result.created && entityLabels[result.created.entity]) {
         navigate(entityRecordPath(result.created.entity, result.created.record));
       } else {

@@ -209,19 +209,60 @@ describe('dashboard HTTP handler', () => {
         overdueInvoices: 1,
         overdueInvoiceValue: 500,
         overdueTasks: 1,
-        redProjects: 1,
+        redProjects: 2,
         tasksThisWeek: 1
       },
       projectTraffic: {
-        rojo: 1,
-        verde: 1
+        amarillo: 0,
+        rojo: 2,
+        verde: 0
       }
     });
+    expect(response.body).toHaveProperty('topProjects.0.traffic', 'rojo');
     expect(response.body).toHaveProperty('ideasByStatus.capturada', 1);
     expect(response.body).toHaveProperty('ideasByStatus.aprobada', 1);
     expect(response.body).toHaveProperty('priorities.0.title', 'Llamar al cliente');
     expect(response.body).toHaveProperty('missingNextActions.count', 4);
     expect(response.body).toHaveProperty('funnel.0.stage', 'Nuevas');
     expect(response.body).toHaveProperty('recentActivity.0.module', 'Clientes');
+  });
+
+  it('derives the effective project traffic from open tasks instead of the stored value', async () => {
+    const repositories = createDashboardRepositories();
+    repositories.projects = fakeRepository([
+      {
+        estado: 'activo',
+        fecha_fin_estimada: '2026-09-01',
+        proxima_accion: 'Entregar maqueta',
+        proyecto_id: 'PRO-1',
+        semaforo: 'verde',
+        titulo: 'Proyecto con vencidas'
+      }
+    ]);
+    repositories.tasks = fakeRepository([
+      {
+        estado: 'pendiente',
+        fecha_vencimiento: '2026-06-20',
+        prioridad: 'media',
+        proyecto_id: 'PRO-1',
+        tarea_id: 'TAR-1',
+        titulo: 'Maqueta home'
+      }
+    ]);
+    const factory: DashboardRepositoriesFactory = vi.fn(async () => repositories as never);
+
+    const response = await buildDashboardResponse({
+      cookieHeader,
+      now: () => new Date('2026-06-24T12:00:00.000Z'),
+      repositoriesFactory: factory,
+      source
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      projectTraffic: { amarillo: 1, rojo: 0, verde: 0 }
+    });
+    expect(response.body).toHaveProperty('topProjects.0.traffic', 'amarillo');
+    expect(response.body).toHaveProperty('topProjects.0.tone', 'warning');
   });
 });

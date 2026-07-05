@@ -225,6 +225,7 @@ function genericConnectionGroups(entity: EntityKey, record: EntityRecord, relate
 
   return relationLoadKeys[entity]
     .map((relatedEntity) => {
+      const relatedConfig = entityPageConfigs[relatedEntity];
       const records = (relatedRecords[relatedEntity] ?? []).filter((candidate) => {
         if (relatedEntity === 'clients') {
           return sameId(candidate, 'cliente_id', clientId);
@@ -237,7 +238,8 @@ function genericConnectionGroups(entity: EntityKey, record: EntityRecord, relate
         return (
           sameId(candidate, 'cliente_id', clientId) ||
           sameId(candidate, 'proyecto_id', projectId) ||
-          sameId(candidate, `${config.entity.slice(0, -1)}_id`, currentId) ||
+          sameId(candidate, config.idField, currentId) ||
+          sameId(candidate, relatedConfig.idField, record[relatedConfig.idField]) ||
           sameId(candidate, 'origen_id', currentId)
         );
       });

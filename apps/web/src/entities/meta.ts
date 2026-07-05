@@ -248,7 +248,9 @@ export function entityRecordPath(entity: EntityKey, record: EntityRecord) {
 }
 
 export function sameId(record: EntityRecord, field: string, value: unknown) {
-  return String(record[field] ?? '') === String(value ?? '');
+  const target = String(value ?? '').trim();
+
+  return target.length > 0 && String(record[field] ?? '').trim() === target;
 }
 
 export function hasValue(value: unknown) {

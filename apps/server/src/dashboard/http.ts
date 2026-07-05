@@ -4,6 +4,7 @@ import { getGoogleAuthConfig, type GoogleAuthConfig } from '../auth/config.js';
 import { getSessionFromCookieHeader, type AuthSession } from '../auth/session.js';
 import type { EntityRepositories } from '../repositories/entityRepositories.js';
 import { createGoogleEntityRepositories } from '../entities/googleContext.js';
+import { projectTraffic as computeProjectTraffic } from '../workspace/actions.js';
 
 type EnvSource = NodeJS.ProcessEnv | Record<string, string | undefined>;
 type DashboardTone = 'danger' | 'info' | 'neutral' | 'success' | 'warning';
@@ -294,11 +295,13 @@ function buildInvoiceBuckets(invoices: DashboardRecord[], todayMs: number) {
 function buildPriorities({
   invoices,
   projects,
+  resolveTraffic,
   tasks,
   todayMs
 }: {
   invoices: DashboardRecord[];
   projects: DashboardRecord[];
+  resolveTraffic: (project: DashboardRecord) => string;
   tasks: DashboardRecord[];
   todayMs: number;
 }) {
@@ -329,7 +332,7 @@ function buildPriorities({
       tone: 'danger' as DashboardTone
     }));
   const redProjects = projects
-    .filter((project) => isOpenProject(project) && asText(project.semaforo) === 'rojo')
+    .filter((project) => isOpenProject(project) && resolveTraffic(project) === 'rojo')
     .map((project) => ({
       due: asText(project.fecha_fin_estimada) || 'Sin fecha',
       id: asText(project.proyecto_id),
@@ -462,9 +465,21 @@ function buildDashboardPayload(
     const invoiceRecords = asRecordArray(invoices);
     const activityRecords = asRecordArray(activityLog);
     const activeProjects = projectRecords.filter((project) => asText(project.estado) === 'activo');
+    const openTaskRecords = taskRecords.filter(isOpenTask);
+    const effectiveTrafficById = new Map<string, string>();
+
+    for (const project of activeProjects) {
+      const id = asText(project.proyecto_id);
+      const projectTasks = openTaskRecords.filter((task) => asText(task.proyecto_id) === id);
+
+      effectiveTrafficById.set(id, computeProjectTraffic(project, projectTasks, todayMs).traffic);
+    }
+
+    const resolveTraffic = (project: DashboardRecord) =>
+      effectiveTrafficById.get(asText(project.proyecto_id)) ?? asText(project.semaforo);
     const projectTraffic = activeProjects.reduce<Record<Traffic, number>>(
       (counts, project) => {
-        const traffic = asText(project.semaforo) as Traffic;
+        const traffic = resolveTraffic(project) as Traffic;
 
         if (traffic === 'verde' || traffic === 'amarillo' || traffic === 'rojo') {
           counts[traffic] += 1;
@@ -536,6 +551,7 @@ function buildDashboardPayload(
       priorities: buildPriorities({
         invoices: invoiceRecords,
         projects: projectRecords,
+        resolveTraffic,
         tasks: taskRecords,
         todayMs
       }),
@@ -543,7 +559,7 @@ function buildDashboardPayload(
       recentActivity: buildRecentActivity(activityRecords),
       topProjects: activeProjects
         .sort((left, right) => {
-          const rankDelta = trafficRank(left.semaforo) - trafficRank(right.semaforo);
+          const rankDelta = trafficRank(resolveTraffic(left)) - trafficRank(resolveTraffic(right));
 
           return rankDelta === 0
             ? compareDays(left.fecha_fin_estimada, right.fecha_fin_estimada)
@@ -555,8 +571,8 @@ function buildDashboardPayload(
           id: asText(project.proyecto_id),
           state: asText(project.estado),
           title: asText(project.titulo),
-          traffic: asText(project.semaforo),
-          tone: trafficTone(project.semaforo)
+          traffic: resolveTraffic(project),
+          tone: trafficTone(resolveTraffic(project))
         })),
       funnel: buildFunnel(opportunityRecords)
     };

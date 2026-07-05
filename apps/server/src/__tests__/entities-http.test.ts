@@ -315,6 +315,57 @@ describe('entity HTTP handlers', () => {
     expect(response.body).toMatchObject({ error: 'missing_required_field' });
   });
 
+  it('recalculates the project semaphore when a task write leaves overdue tasks', async () => {
+    const repositories = createFakeRepositories();
+    const projects = {
+      get: vi.fn(async (id) => ({
+        estado: 'activo',
+        proxima_accion: 'Entregar maqueta',
+        proyecto_id: id,
+        semaforo: 'verde',
+        titulo: 'Proyecto Web'
+      })),
+      update: vi.fn(async (id, patch) => ({ proyecto_id: id, ...patch }))
+    };
+    const tasks = {
+      create: vi.fn(async (body) => ({ tarea_id: 'TAR-NEW', ...body })),
+      list: vi.fn(async () => [
+        {
+          estado: 'pendiente',
+          fecha_vencimiento: '2020-01-01',
+          prioridad: 'media',
+          proyecto_id: 'PRO-1',
+          tarea_id: 'TAR-NEW'
+        }
+      ])
+    };
+
+    repositories.projects = projects as never;
+    repositories.tasks = tasks as never;
+
+    const factory: EntityRepositoriesFactory = vi.fn(async () => repositories as never);
+
+    const response = await buildEntityCollectionResponse({
+      body: {
+        fecha_vencimiento: '2020-01-01',
+        proyecto_id: 'PRO-1',
+        titulo: 'Maqueta home'
+      },
+      cookieHeader,
+      entity: 'tasks',
+      method: 'POST',
+      repositoriesFactory: factory,
+      source
+    });
+
+    expect(response.status).toBe(201);
+    expect(projects.update).toHaveBeenCalledWith(
+      'PRO-1',
+      { semaforo: 'amarillo' },
+      { actor: 'Germán' }
+    );
+  });
+
   it('gets, updates and deletes item records', async () => {
     const repositories = createFakeRepositories();
     const factory: EntityRepositoriesFactory = vi.fn(async () => repositories as never);

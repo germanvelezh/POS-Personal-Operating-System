@@ -35,6 +35,13 @@ type ConversionInput = {
   payload?: Record<string, unknown>;
 };
 
+export type ConversionOptions = {
+  prepareProjectFolder?: (payload: {
+    cliente_id?: unknown;
+    titulo?: unknown;
+  }) => Promise<Record<string, unknown>>;
+};
+
 type ConversionTargetEntity = 'ideas' | 'opportunities' | 'projects' | 'results' | 'tasks';
 
 type ConversionResult = {
@@ -147,22 +154,32 @@ async function finalizeConversion({
   }
 }
 
+async function prepareFolderFields(
+  options: ConversionOptions,
+  payload: { cliente_id?: unknown; titulo?: unknown }
+) {
+  return (await options.prepareProjectFolder?.(payload)) ?? {};
+}
+
 async function convertIdeaToProject(
   repositories: EntityRepositories,
   id: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  options: ConversionOptions
 ): Promise<ConversionResult> {
   const idea = await repositories.ideas.get(id);
 
   assertNotConverted('idea', id, asText(idea.estado));
 
+  const titulo = asText(payload.titulo) || asText(idea.titulo);
   const project = (await repositories.projects.create(
     {
       ...entityRouteConfigs.projects.defaults,
+      ...(await prepareFolderFields(options, { cliente_id: idea.cliente_id, titulo })),
       cliente_id: asText(idea.cliente_id),
       origen: 'idea',
       origen_id: id,
-      titulo: asText(payload.titulo) || asText(idea.titulo)
+      titulo
     } as never,
     { actor: ACTOR }
   )) as Record<string, unknown>;
@@ -352,20 +369,23 @@ async function convertNeedToTask(
 async function convertNeedToProject(
   repositories: EntityRepositories,
   id: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  options: ConversionOptions
 ): Promise<ConversionResult> {
   const need = await repositories.needs.get(id);
 
   assertNotConverted('necesidad', id, asText(need.estado));
 
   const clientId = asText(need.cliente_id) || (await getInternalClientId(repositories));
+  const titulo = asText(payload.titulo) || asText(need.descripcion);
   const project = (await repositories.projects.create(
     {
       ...entityRouteConfigs.projects.defaults,
+      ...(await prepareFolderFields(options, { cliente_id: clientId, titulo })),
       cliente_id: clientId,
       origen: 'necesidad',
       origen_id: id,
-      titulo: asText(payload.titulo) || asText(need.descripcion)
+      titulo
     } as never,
     { actor: ACTOR }
   )) as Record<string, unknown>;
@@ -392,7 +412,8 @@ async function convertNeedToProject(
 async function createProjectFromOpportunity(
   repositories: EntityRepositories,
   id: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  options: ConversionOptions
 ): Promise<ConversionResult> {
   const opportunity = await repositories.opportunities.get(id);
   const existingProjectId = asText(opportunity.proyecto_id);
@@ -404,15 +425,17 @@ async function createProjectFromOpportunity(
   }
 
   const modalidad = asText((opportunity as Record<string, unknown>).modalidad_facturacion);
+  const titulo = asText(payload.titulo) || asText(opportunity.titulo);
   const project = (await repositories.projects.create(
     {
       ...entityRouteConfigs.projects.defaults,
       ...(modalidad ? { modalidad_facturacion: modalidad } : {}),
+      ...(await prepareFolderFields(options, { cliente_id: opportunity.cliente_id, titulo })),
       cliente_id: asText(opportunity.cliente_id),
       facturable: true,
       origen: 'oportunidad',
       origen_id: id,
-      titulo: asText(payload.titulo) || asText(opportunity.titulo)
+      titulo
     } as never,
     { actor: ACTOR }
   )) as Record<string, unknown>;
@@ -529,12 +552,13 @@ async function closeProject(
 
 export async function runConversionAction(
   input: ConversionInput,
-  repositories: EntityRepositories
+  repositories: EntityRepositories,
+  options: ConversionOptions = {}
 ): Promise<ConversionResult> {
   const payload = asRecord(input.payload);
 
   if (input.action === 'convert_idea_to_project') {
-    return convertIdeaToProject(repositories, input.id, payload);
+    return convertIdeaToProject(repositories, input.id, payload, options);
   }
 
   if (input.action === 'convert_idea_to_opportunity') {
@@ -554,11 +578,11 @@ export async function runConversionAction(
   }
 
   if (input.action === 'convert_need_to_project') {
-    return convertNeedToProject(repositories, input.id, payload);
+    return convertNeedToProject(repositories, input.id, payload, options);
   }
 
   if (input.action === 'create_project_from_opportunity') {
-    return createProjectFromOpportunity(repositories, input.id, payload);
+    return createProjectFromOpportunity(repositories, input.id, payload, options);
   }
 
   return closeProject(repositories, input.id, payload);

@@ -644,7 +644,7 @@ async function recalculateIdeaScores({ repositories }: WorkspaceActionContext) {
   };
 }
 
-function projectTraffic(
+export function projectTraffic(
   project: Record<string, unknown>,
   tasks: Array<Record<string, unknown>>,
   today: number
@@ -730,6 +730,42 @@ async function recalculateProjectTraffic({ now, repositories }: WorkspaceActionC
   }
 
   return { items, summary };
+}
+
+export async function refreshProjectTraffic(
+  repositories: EntityRepositories,
+  projectId: unknown,
+  now: () => Date = () => new Date()
+) {
+  const id = asText(projectId);
+
+  if (!id) {
+    return null;
+  }
+
+  try {
+    const project = (await repositories.projects.get(id)) as Record<string, unknown>;
+
+    if (asText(project.estado) !== 'activo') {
+      return null;
+    }
+
+    const tasks = await repositories.tasks.list();
+    const today = todayStamp(now());
+    const projectTasks = tasks
+      .map((task) => task as Record<string, unknown>)
+      .filter(isOpenTask)
+      .filter((task) => asText(task.proyecto_id) === id);
+    const traffic = projectTraffic(project, projectTasks, today);
+
+    if (asText(project.semaforo) === traffic.traffic) {
+      return null;
+    }
+
+    return await repositories.projects.update(id, { semaforo: traffic.traffic }, { actor: ACTOR });
+  } catch {
+    return null;
+  }
 }
 
 async function detectOverdueTasks({ now, repositories }: WorkspaceActionContext) {
@@ -926,7 +962,16 @@ export async function runWorkspaceAction(input: WorkspaceActionInput, context: W
   if (isConversionAction(input.action)) {
     return runConversionAction(
       { action: input.action, id: input.id, payload: input.payload },
-      context.repositories
+      context.repositories,
+      {
+        prepareProjectFolder: async (payload) => {
+          try {
+            return await prepareProjectFolderFields(context.repositories, context.adapter, payload);
+          } catch {
+            return {};
+          }
+        }
+      }
     );
   }
 

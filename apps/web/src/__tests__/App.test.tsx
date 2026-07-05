@@ -790,6 +790,16 @@ describe('Startup OS Personal shell', () => {
           };
         }
 
+        if (url === '/api/projects') {
+          return {
+            ok: true,
+            json: async () => ({
+              entity: 'projects',
+              records: []
+            })
+          };
+        }
+
         throw new Error(`Unexpected fetch URL: ${url}`);
       });
       vi.stubGlobal('fetch', fetchMock);
@@ -1568,6 +1578,10 @@ describe('Startup OS Personal shell', () => {
             created: {
               entity: 'results',
               record: { resultado_id: 'RES-1', tipo: 'operativo', proyecto_id: 'PRO-1' }
+            },
+            learning: {
+              aprendizaje_id: 'APR-1',
+              descripcion: 'Aprendimos a validar antes de construir'
             }
           })
         };
@@ -1605,6 +1619,95 @@ describe('Startup OS Personal shell', () => {
 
     expect(payload?.resultado?.tipo).toBe('operativo');
     expect(payload?.aprendizaje?.descripcion).toBe('Aprendimos a validar antes de construir');
+  });
+
+  it('only connects genuinely related records in generic workspaces', async () => {
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        opportunities: [
+          {
+            oportunidad_id: 'OPP-1',
+            titulo: 'Retainer Acme',
+            estado: 'nueva',
+            cliente_id: 'CLI-1'
+          }
+        ],
+        ideas: [
+          {
+            idea_id: 'IDE-REL',
+            titulo: 'Idea origen del retainer',
+            estado: 'convertida_oportunidad',
+            cliente_id: 'CLI-1',
+            oportunidad_id: 'OPP-1'
+          },
+          {
+            idea_id: 'IDE-OTRA',
+            titulo: 'Idea ajena de otro cliente',
+            estado: 'en_revision',
+            cliente_id: 'CLI-9'
+          }
+        ]
+      })
+    );
+    window.history.pushState({}, '', '/opportunities/OPP-1');
+
+    render(<App />);
+
+    expect(await screen.findByText('Idea origen del retainer')).toBeInTheDocument();
+    expect(screen.queryByText('Idea ajena de otro cliente')).not.toBeInTheDocument();
+  });
+
+  it('creates an invoice linked to a project', async () => {
+    const user = userEvent.setup();
+    let createBody: Record<string, unknown> | null = null;
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', estado: 'activo', nombre: 'Acme SAS' }],
+      projects: [
+        { cliente_id: 'CLI-1', estado: 'activo', proyecto_id: 'PRO-1', titulo: 'Proyecto Web' }
+      ]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/invoices' && init?.method === 'POST') {
+        createBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'invoices',
+            record: {
+              factura_id: 'FAC-9',
+              concepto: 'Anticipo web',
+              cliente_id: 'CLI-1',
+              proyecto_id: 'PRO-1',
+              estado: 'por_facturar',
+              valor: 100
+            }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/invoices?new=1');
+
+    render(<App />);
+
+    await user.type(await screen.findByLabelText(/Concepto/i), 'Anticipo web');
+    await user.selectOptions(screen.getByLabelText(/^Cliente$/i), 'CLI-1');
+    await user.selectOptions(screen.getByLabelText(/^Proyecto$/i), 'PRO-1');
+    await user.type(screen.getByLabelText(/^Valor$/i), '100');
+    await user.click(screen.getByRole('button', { name: /Guardar/i }));
+
+    expect(await screen.findByText('FAC-9')).toBeInTheDocument();
+    expect(createBody).toMatchObject({
+      cliente_id: 'CLI-1',
+      concepto: 'Anticipo web',
+      proyecto_id: 'PRO-1'
+    });
   });
 
   it('loads and creates needs from the CRUD API', async () => {

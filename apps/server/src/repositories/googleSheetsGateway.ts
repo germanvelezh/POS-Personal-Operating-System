@@ -1,5 +1,6 @@
 import { getSheetDefinition } from '../setup/sheetDefinitions.js';
-import type { SheetsTableGateway } from './sheetsRepository.js';
+import { withRetry, type RetryOptions } from './retry.js';
+import type { SheetRow, SheetsTableGateway } from './sheetsRepository.js';
 
 type GoogleSheetsValuesApi = {
   append: (params: {
@@ -9,6 +10,10 @@ type GoogleSheetsValuesApi = {
     spreadsheetId: string;
     valueInputOption: 'USER_ENTERED';
   }) => Promise<unknown>;
+  batchGet: (params: {
+    ranges: string[];
+    spreadsheetId: string;
+  }) => Promise<{ data: { valueRanges?: Array<{ values?: string[][] | null }> | null } }>;
   get: (params: {
     range: string;
     spreadsheetId: string;
@@ -54,46 +59,84 @@ function getColumnCount(sheetName: string) {
   return definition.headers.length;
 }
 
+function toSheetRows(values: string[][] | null | undefined): SheetRow[] {
+  return (values ?? []).map((rowValues, index) => ({
+    rowNumber: index + 2,
+    values: rowValues
+  }));
+}
+
+function dataRange(sheetName: string) {
+  return `${quoteSheetName(sheetName)}!A2:ZZ`;
+}
+
+export type GoogleSheetsGatewayOptions = {
+  retry?: RetryOptions;
+};
+
 export function createGoogleSheetsGateway(
   sheets: GoogleSheetsApi,
-  spreadsheetId: string
+  spreadsheetId: string,
+  options: GoogleSheetsGatewayOptions = {}
 ): SheetsTableGateway {
+  const run = <T>(operation: () => Promise<T>) => withRetry(operation, options.retry);
+
   return {
     async appendRow(sheetName, values) {
-      await sheets.spreadsheets.values.append({
-        insertDataOption: 'INSERT_ROWS',
-        range: quoteSheetName(sheetName),
-        requestBody: {
-          values: [values]
-        },
-        spreadsheetId,
-        valueInputOption: 'USER_ENTERED'
-      });
+      await run(() =>
+        sheets.spreadsheets.values.append({
+          insertDataOption: 'INSERT_ROWS',
+          range: quoteSheetName(sheetName),
+          requestBody: {
+            values: [values]
+          },
+          spreadsheetId,
+          valueInputOption: 'USER_ENTERED'
+        })
+      );
     },
 
     async listRows(sheetName) {
-      const { data } = await sheets.spreadsheets.values.get({
-        range: `${quoteSheetName(sheetName)}!A2:ZZ`,
-        spreadsheetId
+      const { data } = await run(() =>
+        sheets.spreadsheets.values.get({
+          range: dataRange(sheetName),
+          spreadsheetId
+        })
+      );
+
+      return toSheetRows(data.values);
+    },
+
+    async listRowsBatch(sheetNames) {
+      const { data } = await run(() =>
+        sheets.spreadsheets.values.batchGet({
+          ranges: sheetNames.map(dataRange),
+          spreadsheetId
+        })
+      );
+      const valueRanges = data.valueRanges ?? [];
+      const rowsBySheet = new Map<string, SheetRow[]>();
+
+      sheetNames.forEach((sheetName, index) => {
+        rowsBySheet.set(sheetName, toSheetRows(valueRanges[index]?.values));
       });
 
-      return (data.values ?? []).map((values, index) => ({
-        rowNumber: index + 2,
-        values
-      }));
+      return rowsBySheet;
     },
 
     async updateRow(sheetName, rowNumber, values) {
       const lastColumn = columnLetter(getColumnCount(sheetName));
 
-      await sheets.spreadsheets.values.update({
-        range: `${quoteSheetName(sheetName)}!A${rowNumber}:${lastColumn}${rowNumber}`,
-        requestBody: {
-          values: [values]
-        },
-        spreadsheetId,
-        valueInputOption: 'USER_ENTERED'
-      });
+      await run(() =>
+        sheets.spreadsheets.values.update({
+          range: `${quoteSheetName(sheetName)}!A${rowNumber}:${lastColumn}${rowNumber}`,
+          requestBody: {
+            values: [values]
+          },
+          spreadsheetId,
+          valueInputOption: 'USER_ENTERED'
+        })
+      );
     }
   };
 }

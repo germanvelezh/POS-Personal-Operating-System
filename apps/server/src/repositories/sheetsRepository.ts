@@ -20,6 +20,7 @@ export type SheetRow = {
 export type SheetsTableGateway = {
   appendRow: (sheetName: string, values: string[]) => Promise<void>;
   listRows: (sheetName: string) => Promise<SheetRow[]>;
+  listRowsBatch?: (sheetNames: string[]) => Promise<Map<string, SheetRow[]>>;
   updateRow: (sheetName: string, rowNumber: number, values: string[]) => Promise<void>;
 };
 

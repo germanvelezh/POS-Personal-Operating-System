@@ -3,6 +3,7 @@ import { google } from 'googleapis';
 import type { GoogleAuthConfig } from '../auth/config.js';
 import { createOAuthClient } from '../auth/oauth.js';
 import type { AuthSession } from '../auth/session.js';
+import { createCachingSheetsGateway } from '../repositories/cachingSheetsGateway.js';
 import { createEntityRepositories } from '../repositories/entityRepositories.js';
 import { createGoogleSheetsGateway } from '../repositories/googleSheetsGateway.js';
 import { MASTER_SPREADSHEET_NAME } from '../setup/sheetDefinitions.js';
@@ -63,5 +64,7 @@ export async function createGoogleEntityRepositories(
 
   const sheets = google.sheets({ auth, version: 'v4' });
 
-  return createEntityRepositories(createGoogleSheetsGateway(sheets, spreadsheetId));
+  return createEntityRepositories(
+    createCachingSheetsGateway(createGoogleSheetsGateway(sheets, spreadsheetId))
+  );
 }

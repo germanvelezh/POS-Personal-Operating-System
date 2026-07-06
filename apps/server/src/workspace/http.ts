@@ -1,10 +1,10 @@
-import { ZodError, z } from 'zod';
+import { ZodError } from 'zod';
 
 import { getGoogleAuthConfig, type GoogleAuthConfig } from '../auth/config.js';
 import { getSessionFromCookieHeader, type AuthSession } from '../auth/session.js';
 import { createGoogleEntityRepositories } from '../entities/googleContext.js';
 import type { EntityRepositories } from '../repositories/entityRepositories.js';
-import { runWorkspaceAction } from './actions.js';
+import { runWorkspaceAction, workspaceActionSchema } from './actions.js';
 import { ConversionHttpError } from './conversions.js';
 import {
   createGoogleWorkspaceAdapter,
@@ -41,36 +41,6 @@ type WorkspaceRequestContext = {
   repositoriesFactory?: WorkspaceRepositoriesFactory;
   source?: EnvSource;
 };
-
-const workspaceActionSchema = z.object({
-  action: z.enum([
-    'close_project',
-    'convert_idea_to_opportunity',
-    'convert_idea_to_project',
-    'convert_need_to_idea',
-    'convert_need_to_opportunity',
-    'convert_need_to_project',
-    'convert_need_to_task',
-    'create_client_folder',
-    'create_project_from_opportunity',
-    'create_project_structure',
-    'detect_overdue_invoices',
-    'detect_overdue_tasks',
-    'generate_contract',
-    'generate_idea_brief',
-    'generate_invoice',
-    'generate_project_brief',
-    'generate_proposal',
-    'generate_research_doc',
-    'generate_weekly_report',
-    'list_missing_next_actions',
-    'recalculate_idea_scores',
-    'recalculate_project_traffic'
-  ]),
-  entity: z.string().optional(),
-  id: z.string().optional(),
-  payload: z.record(z.unknown()).optional()
-});
 
 function singleQueryValue(value: QueryValue) {
   return Array.isArray(value) ? value[0] : value;

@@ -1,35 +1,41 @@
+import { z } from 'zod';
+
 import type { EntityRepositories } from '../repositories/entityRepositories.js';
 import { calculateIdeaPriorityScore } from '../schemas/entities.js';
-import {
-  isConversionAction,
-  runConversionAction,
-  type ConversionAction
-} from './conversions.js';
+import { isConversionAction, runConversionAction } from './conversions.js';
 import type { WorkspaceAdapter, DriveResource } from './googleWorkspaceAdapter.js';
 
-export type WorkspaceAction =
-  | ConversionAction
-  | 'create_client_folder'
-  | 'create_project_structure'
-  | 'detect_overdue_invoices'
-  | 'detect_overdue_tasks'
-  | 'generate_contract'
-  | 'generate_idea_brief'
-  | 'generate_invoice'
-  | 'generate_project_brief'
-  | 'generate_proposal'
-  | 'generate_research_doc'
-  | 'generate_weekly_report'
-  | 'list_missing_next_actions'
-  | 'recalculate_idea_scores'
-  | 'recalculate_project_traffic';
+export const workspaceActionSchema = z.object({
+  action: z.enum([
+    'close_project',
+    'convert_idea_to_opportunity',
+    'convert_idea_to_project',
+    'convert_need_to_idea',
+    'convert_need_to_opportunity',
+    'convert_need_to_project',
+    'convert_need_to_task',
+    'create_client_folder',
+    'create_project_from_opportunity',
+    'create_project_structure',
+    'detect_overdue_invoices',
+    'detect_overdue_tasks',
+    'generate_contract',
+    'generate_idea_brief',
+    'generate_invoice',
+    'generate_project_brief',
+    'generate_proposal',
+    'generate_research_doc',
+    'generate_weekly_report',
+    'list_missing_next_actions',
+    'recalculate_idea_scores',
+    'recalculate_project_traffic'
+  ]),
+  entity: z.string().optional(),
+  id: z.string().optional(),
+  payload: z.record(z.unknown()).optional()
+});
 
-type WorkspaceActionInput = {
-  action: WorkspaceAction;
-  entity?: string;
-  id?: string;
-  payload?: Record<string, unknown>;
-};
+type WorkspaceActionInput = z.infer<typeof workspaceActionSchema>;
 
 type WorkspaceActionContext = {
   adapter: WorkspaceAdapter;

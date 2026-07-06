@@ -13,8 +13,9 @@
     "vercel:build": "npm run build:web",
     "build": "npm run build --workspaces",
     "test": "npm run test --workspaces",
-    "typecheck": "npm run typecheck --workspaces && npm run typecheck:api",
+    "typecheck": "npm run typecheck --workspaces && npm run typecheck:api && npm run typecheck:api:vercel",
     "typecheck:api": "tsc -p tsconfig.api.json --noEmit",
+    "typecheck:api:vercel": "tsc -p tsconfig.api.json --noEmit --strict false",
     "lint": "npm run lint --workspaces",
     "deploy:preview": "npx vercel@latest deploy -y"
   },

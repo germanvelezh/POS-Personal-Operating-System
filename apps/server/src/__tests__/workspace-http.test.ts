@@ -183,6 +183,32 @@ describe('workspace HTTP handler', () => {
     });
   });
 
+  // `action` is a required zod enum: even though @vercel/node type-checks this
+  // graph without strict mode (which widens the inferred type to optional), the
+  // runtime schema still rejects a body missing `action` with a 400.
+  it('rejects a body missing action with a 400 validation error', async () => {
+    const repositories = createRepositories();
+    const adapter = createWorkspaceAdapter();
+    const repositoriesFactory: WorkspaceRepositoriesFactory = vi.fn(
+      async () => repositories as never
+    );
+    const adapterFactory: WorkspaceAdapterFactory = vi.fn(async () => adapter);
+
+    const response = await buildWorkspaceResponse({
+      body: { entity: 'clients', id: 'CLI-1' },
+      cookieHeader,
+      method: 'POST',
+      repositoriesFactory,
+      adapterFactory,
+      source
+    });
+
+    expect(response).toMatchObject({
+      body: { error: 'validation_failed' },
+      status: 400
+    });
+  });
+
   it('creates a Drive folder for an existing client and updates the record', async () => {
     const repositories = createRepositories();
     const adapter = createWorkspaceAdapter();

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
-import { KeyboardEvent, useMemo, useState } from 'react';
+import { CSSProperties, KeyboardEvent, useMemo, useState } from 'react';
 
 import {
   formatCellValue,
@@ -72,7 +72,7 @@ export function EntityTable({
     <div className="data-table entity-table">
       <div
         className="data-row data-head entity-row"
-        style={{ gridTemplateColumns: entityColumns }}
+        style={{ '--entity-columns': entityColumns } as CSSProperties}
       >
         {config.columns.map((column) => (
           <span
@@ -117,7 +117,7 @@ export function EntityTable({
             onClick={() => onSelectRecord(record)}
             onKeyDown={(event) => onRowKeyDown(event, record)}
             role="button"
-            style={{ gridTemplateColumns: entityColumns }}
+            style={{ '--entity-columns': entityColumns } as CSSProperties}
             tabIndex={0}
           >
             {config.columns.map((column, index) => {

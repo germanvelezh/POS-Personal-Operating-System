@@ -1071,13 +1071,20 @@ export function buildPayload(config: EntityPageConfig, values: Record<string, st
   return payload;
 }
 
+function normalizeText(value: string) {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+}
+
 export function filterRecords(
   records: EntityRecord[],
   config: EntityPageConfig,
   search: string,
   status?: string
 ) {
-  const normalizedSearch = search.trim().toLowerCase();
+  const normalizedSearch = normalizeText(search.trim());
 
   return records.filter((record) => {
     const matchesStatus =
@@ -1090,7 +1097,7 @@ export function filterRecords(
       record.cliente_id,
       record.proyecto_id
     ]
-      .map((value) => String(value ?? '').toLowerCase())
+      .map((value) => normalizeText(String(value ?? '')))
       .join(' ');
 
     return matchesStatus && (!normalizedSearch || searchable.includes(normalizedSearch));

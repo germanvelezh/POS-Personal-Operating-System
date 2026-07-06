@@ -39,7 +39,7 @@ export function App() {
 
             const entity = crudRoutes[route.path as keyof typeof crudRoutes];
             const element = entity ? (
-              <EntityPage entity={entity} route={route} />
+              <EntityPage key={entity} entity={entity} route={route} />
             ) : route.path === '/documents' ? (
               <DocumentsPage />
             ) : route.path === '/automations' ? (

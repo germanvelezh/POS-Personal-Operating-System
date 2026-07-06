@@ -703,7 +703,7 @@
   border-radius: 999px;
   background:
     radial-gradient(circle at center, #ffffff 0 55%, transparent 56%),
-    conic-gradient(var(--red) 0 33%, var(--amber) 33% 63%, var(--green) 63% 100%);
+    var(--invoice-ring-gradient, conic-gradient(var(--border-strong) 0 100%));
   color: var(--text);
   text-align: center;
 }

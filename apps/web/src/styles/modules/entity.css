@@ -72,6 +72,7 @@
 }
 
 .entity-row {
+  grid-template-columns: var(--entity-columns);
   min-width: 820px;
   border-radius: 0;
   padding: 0 8px;

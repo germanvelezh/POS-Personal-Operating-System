@@ -12,7 +12,7 @@ import {
   TrendingUp,
   TriangleAlert
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { CSSProperties, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { runWorkspaceAction } from '../services/workspace';
@@ -173,6 +173,17 @@ export function DashboardPage() {
     [dashboard]
   );
   const invoiceTotal = dashboard.invoiceBuckets.reduce((sum, bucket) => sum + bucket.value, 0);
+  const invoiceRingGradient = useMemo(() => {
+    const toneColor = { red: 'var(--red)', amber: 'var(--amber)', green: 'var(--green)' } as const;
+    let cursor = 0;
+    const stops = dashboard.invoiceBuckets.map((bucket, index) => {
+      const start = cursor;
+      cursor =
+        index === dashboard.invoiceBuckets.length - 1 ? 100 : cursor + bucket.percent;
+      return `${toneColor[bucket.tone]} ${start}% ${cursor}%`;
+    });
+    return stops.length > 0 ? `conic-gradient(${stops.join(', ')})` : undefined;
+  }, [dashboard.invoiceBuckets]);
   const ideaStatusOrder = [
     'capturada',
     'en_revision',
@@ -491,7 +502,11 @@ export function DashboardPage() {
             </Badge>
           </div>
           <div className="invoice-widget">
-            <div className="invoice-ring" aria-label={`Total facturas ${formatMoney(invoiceTotal)}`}>
+            <div
+              className="invoice-ring"
+              aria-label={`Total facturas ${formatMoney(invoiceTotal)}`}
+              style={{ '--invoice-ring-gradient': invoiceRingGradient } as CSSProperties}
+            >
               <CircleDollarSign aria-hidden="true" size={22} />
               <strong>{formatMoney(invoiceTotal)}</strong>
               <span>Total</span>

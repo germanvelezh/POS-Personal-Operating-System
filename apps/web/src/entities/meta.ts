@@ -38,6 +38,7 @@ export type FieldConfig = {
 export type ColumnConfig = {
   field: string;
   label: string;
+  relation?: RelationKey;
   tone?: boolean;
   type?: 'currency' | 'date' | 'link' | 'number' | 'text';
 };

@@ -31,6 +31,16 @@ function formatMoney(value: number) {
   return `$ ${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(value)}`;
 }
 
+const compactMoneyFormat = new Intl.NumberFormat('es-CO', {
+  compactDisplay: 'short',
+  maximumFractionDigits: 1,
+  notation: 'compact'
+});
+
+function formatMoneyCompact(value: number) {
+  return `$ ${compactMoneyFormat.format(value)}`;
+}
+
 function formatDate(value: string) {
   if (!value) {
     return 'Sin fecha';
@@ -151,7 +161,7 @@ export function DashboardPage() {
         label: 'Funnel abierto',
         tone: 'green' as MetricTone,
         trend: dashboard.metrics.funnelValue > 0 ? ('up' as const) : ('flat' as const),
-        value: formatMoney(dashboard.metrics.funnelValue)
+        value: formatMoneyCompact(dashboard.metrics.funnelValue)
       },
       {
         detail: `${dashboard.metrics.overdueInvoices} requieren acción`,
@@ -159,7 +169,7 @@ export function DashboardPage() {
         label: 'Facturas vencidas',
         tone: metricTone(dashboard.metrics.overdueInvoices, true),
         trend: dashboard.metrics.overdueInvoices > 0 ? ('down' as const) : ('flat' as const),
-        value: formatMoney(dashboard.metrics.overdueInvoiceValue)
+        value: formatMoneyCompact(dashboard.metrics.overdueInvoiceValue)
       },
       {
         detail: `${dashboard.metrics.billableInvoices} por emitir`,
@@ -167,7 +177,7 @@ export function DashboardPage() {
         label: 'Por facturar',
         tone: 'amber' as MetricTone,
         trend: dashboard.metrics.billableInvoiceValue > 0 ? ('up' as const) : ('flat' as const),
-        value: formatMoney(dashboard.metrics.billableInvoiceValue)
+        value: formatMoneyCompact(dashboard.metrics.billableInvoiceValue)
       }
     ],
     [dashboard]
@@ -285,13 +295,13 @@ export function DashboardPage() {
       <div className="metric-grid executive-metrics">
         {metrics.map((metric) => (
           <MetricCard
-            detail={metric.detail}
+            detail={error ? 'Sin datos' : metric.detail}
             icon={metric.icon}
             key={metric.label}
             label={metric.label}
-            tone={metric.tone}
-            trend={metric.trend}
-            value={metric.value}
+            tone={error ? 'neutral' : metric.tone}
+            trend={error ? 'flat' : metric.trend}
+            value={error ? '—' : metric.value}
           />
         ))}
       </div>
@@ -504,11 +514,11 @@ export function DashboardPage() {
           <div className="invoice-widget">
             <div
               className="invoice-ring"
-              aria-label={`Total facturas ${formatMoney(invoiceTotal)}`}
+              aria-label={error ? 'Total facturas sin datos' : `Total facturas ${formatMoney(invoiceTotal)}`}
               style={{ '--invoice-ring-gradient': invoiceRingGradient } as CSSProperties}
             >
               <CircleDollarSign aria-hidden="true" size={22} />
-              <strong>{formatMoney(invoiceTotal)}</strong>
+              <strong>{error ? '—' : formatMoneyCompact(invoiceTotal)}</strong>
               <span>Total</span>
             </div>
             <div className="invoice-list">

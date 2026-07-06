@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import {
   buildPayload,
   buildRelationOptions,
+  buildRelationTitleMap,
   createInitialForm,
   entityPageConfigs,
   filterRecords,
@@ -72,6 +73,9 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   );
   const [relationOptions, setRelationOptions] = useState<
     Partial<Record<RelationKey, Array<{ label: string; value: string }>>>
+  >({});
+  const [relationTitles, setRelationTitles] = useState<
+    Partial<Record<RelationKey, Record<string, string>>>
   >({});
   const [relatedRecords, setRelatedRecords] = useState<RelatedRecords>({});
   const [relatedLoading, setRelatedLoading] = useState(false);
@@ -155,6 +159,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
 
   useEffect(() => {
     setRelationOptions({});
+    setRelationTitles({});
 
     if (relationKeys.length === 0) {
       return;
@@ -169,12 +174,17 @@ export function EntityPage({ entity, route }: EntityPageProps) {
             const relationConfig = relationConfigs[relation];
             const relationRecords = await fetchEntityRecords(relationConfig.entity);
 
-            return [relation, buildRelationOptions(relation, relationRecords)] as const;
+            return [
+              relation,
+              buildRelationOptions(relation, relationRecords),
+              buildRelationTitleMap(relation, relationRecords)
+            ] as const;
           })
         );
 
         if (!cancelled) {
-          setRelationOptions(Object.fromEntries(entries));
+          setRelationOptions(Object.fromEntries(entries.map(([relation, options]) => [relation, options])));
+          setRelationTitles(Object.fromEntries(entries.map(([relation, , titles]) => [relation, titles])));
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -678,6 +688,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               onRowKeyDown={handleRowKeyDown}
               onSelectRecord={selectRecord}
               records={filteredRecords}
+              relationTitles={relationTitles}
             />
           )}
         </article>

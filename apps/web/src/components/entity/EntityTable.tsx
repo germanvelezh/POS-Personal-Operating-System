@@ -7,10 +7,27 @@ import {
   humanize,
   recordId,
   type ColumnConfig,
-  type EntityPageConfig
+  type EntityPageConfig,
+  type RelationKey
 } from '../../entities/meta';
 import type { EntityRecord } from '../../services/entities';
 import { Badge } from '../ui/Badge';
+
+type RelationTitles = Partial<Record<RelationKey, Record<string, string>>>;
+
+function resolveCell(record: EntityRecord, column: ColumnConfig, relationTitles?: RelationTitles) {
+  if (column.relation) {
+    const raw = String(record[column.field] ?? '').trim();
+
+    if (!raw) {
+      return 'Sin dato';
+    }
+
+    return relationTitles?.[column.relation]?.[raw] ?? raw;
+  }
+
+  return formatCellValue(record, column);
+}
 
 function compareRecords(a: EntityRecord, b: EntityRecord, column: ColumnConfig) {
   const left = a[column.field];
@@ -29,7 +46,8 @@ export function EntityTable({
   entityColumns,
   onRowKeyDown,
   onSelectRecord,
-  records
+  records,
+  relationTitles
 }: {
   config: EntityPageConfig;
   currentSelectedId: string | null;
@@ -37,6 +55,7 @@ export function EntityTable({
   onRowKeyDown: (event: KeyboardEvent<HTMLDivElement>, record: EntityRecord) => void;
   onSelectRecord: (record: EntityRecord) => void;
   records: EntityRecord[];
+  relationTitles?: RelationTitles;
 }) {
   const [sortField, setSortField] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -141,9 +160,9 @@ export function EntityTable({
               }
 
               return index === 0 ? (
-                <strong key={column.field}>{formatCellValue(record, column)}</strong>
+                <strong key={column.field}>{resolveCell(record, column, relationTitles)}</strong>
               ) : (
-                <span key={column.field}>{formatCellValue(record, column)}</span>
+                <span key={column.field}>{resolveCell(record, column, relationTitles)}</span>
               );
             })}
           </div>

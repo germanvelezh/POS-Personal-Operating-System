@@ -941,7 +941,8 @@ describe('Startup OS Personal shell', () => {
       .map((element) => element.closest('.entity-row'))
       .find(Boolean) as HTMLElement;
 
-    expect(within(createdTaskRow).getByText('PRO-ACTIVE')).toBeInTheDocument();
+    expect(within(createdTaskRow).getByText('Implementación Acme')).toBeInTheDocument();
+    expect(within(createdTaskRow).queryByText('PRO-ACTIVE')).not.toBeInTheDocument();
   });
 
   it('loads the executive dashboard from the dashboard API', async () => {

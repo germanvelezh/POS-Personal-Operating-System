@@ -336,7 +336,7 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { field: 'estado', label: 'Estado', tone: true },
       { field: 'prioridad', label: 'Prioridad', tone: true },
       { field: 'fecha_vencimiento', label: 'Vence', type: 'date' },
-      { field: 'proyecto_id', label: 'Proyecto' }
+      { field: 'proyecto_id', label: 'Proyecto', relation: 'projects' }
     ],
     defaultValues: {
       estado: 'pendiente',
@@ -831,7 +831,7 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { field: 'titulo', label: 'Hito' },
       { field: 'estado', label: 'Estado', tone: true },
       { field: 'fecha_compromiso', label: 'Compromiso', type: 'date' },
-      { field: 'proyecto_id', label: 'Proyecto' }
+      { field: 'proyecto_id', label: 'Proyecto', relation: 'projects' }
     ],
     defaultValues: {
       estado: 'pendiente'
@@ -1102,6 +1102,23 @@ export function filterRecords(
 
     return matchesStatus && (!normalizedSearch || searchable.includes(normalizedSearch));
   });
+}
+
+export function buildRelationTitleMap(relation: RelationKey, records: EntityRecord[]) {
+  const relationConfig = relationConfigs[relation];
+  const titles: Record<string, string> = {};
+
+  for (const record of records) {
+    const id = String(record[relationConfig.idField] ?? '');
+
+    if (!id) {
+      continue;
+    }
+
+    titles[id] = String(record[relationConfig.titleField] ?? '').trim() || id;
+  }
+
+  return titles;
 }
 
 export function buildRelationOptions(relation: RelationKey, records: EntityRecord[]) {

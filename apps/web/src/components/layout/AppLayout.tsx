@@ -91,6 +91,15 @@ export function AppLayout() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Saltar al contenido</a>
+      <div aria-atomic="true" aria-live="polite" className="visually-hidden" role="status">
+        {setupPending
+          ? 'Inicializando el sistema.'
+          : setupError
+            ? 'La inicialización falló. Revisa el mensaje visible para corregirla.'
+            : setupResult
+              ? 'Sistema inicializado correctamente.'
+              : ''}
+      </div>
       <button
         aria-label="Cerrar menú"
         className={mobileMenuOpen ? 'mobile-nav-scrim mobile-nav-scrim-visible' : 'mobile-nav-scrim'}

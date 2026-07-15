@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowUpRight, Loader2, Plus, Search } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Loader2, Plus, Search, Undo2, X } from 'lucide-react';
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
@@ -83,10 +83,26 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [workspaceMessage, setWorkspaceMessage] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [pendingConversion, setPendingConversion] = useState<ConversionActionConfig | null>(null);
-  const [closingProject, setClosingProject] = useState(false);
+  const [closingProject, setClosingProject] = useState<string | null>(null);
   const [relatedRefresh, setRelatedRefresh] = useState(0);
   const [clientFilter, setClientFilter] = useState('');
   const [viewMode, setViewMode] = useState<'board' | 'pipeline' | 'table'>('table');
+  const [guideVisible, setGuideVisible] = useState(true);
+  const [taskUndo, setTaskUndo] = useState<{
+    id: string;
+    previousStatus: string;
+    title: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setGuideVisible(localStorage.getItem(`startup-os-guide-${entity}`) !== 'hidden');
+  }, [entity]);
+
+  useEffect(() => {
+    if (!taskUndo) return;
+    const timeout = window.setTimeout(() => setTaskUndo(null), 8000);
+    return () => window.clearTimeout(timeout);
+  }, [taskUndo]);
 
   const relationKeys = useMemo(
     () =>
@@ -382,7 +398,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
 
   function handleConvert(item: ConversionActionConfig) {
     if (item.kind === 'close-project') {
-      setClosingProject(true);
+      setClosingProject(currentSelectedId);
 
       return;
     }
@@ -391,7 +407,9 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   }
 
   async function runConversion(action: WorkspaceAction, payload?: Record<string, unknown>) {
-    if (!currentSelectedId) {
+    const targetId = action === 'close_project' ? closingProject ?? currentSelectedId : currentSelectedId;
+
+    if (!targetId) {
       return;
     }
 
@@ -403,7 +421,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       const result = await runWorkspaceAction({
         action,
         entity,
-        id: currentSelectedId,
+        id: targetId,
         payload
       });
 
@@ -418,7 +436,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       }
 
       setPendingConversion(null);
-      setClosingProject(false);
+      setClosingProject(null);
 
       if (action === 'close_project') {
         setWorkspaceMessage(
@@ -438,7 +456,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
           : 'No se pudo completar la conversión.'
       );
       setPendingConversion(null);
-      setClosingProject(false);
+      setClosingProject(null);
     } finally {
       setWorkspaceAction(null);
     }
@@ -496,10 +514,43 @@ export function EntityPage({ entity, route }: EntityPageProps) {
           entityRecordId(candidate, 'tasks') === id ? updated : candidate
         )
       }));
+      setTaskUndo({
+        id,
+        previousStatus: String(task.estado ?? 'pendiente'),
+        title: recordTitle(task, 'tasks')
+      });
     } catch (statusError) {
       setError(
         statusError instanceof Error ? statusError.message : 'No se pudo mover la tarea.'
       );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function undoTaskStatusChange() {
+    if (!taskUndo) return;
+
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await updateEntityRecord('tasks', taskUndo.id, {
+        estado: taskUndo.previousStatus
+      });
+      setRecords((current) =>
+        current.map((candidate) =>
+          entityRecordId(candidate, 'tasks') === taskUndo.id ? updated : candidate
+        )
+      );
+      setRelatedRecords((current) => ({
+        ...current,
+        tasks: (current.tasks ?? []).map((candidate) =>
+          entityRecordId(candidate, 'tasks') === taskUndo.id ? updated : candidate
+        )
+      }));
+      setTaskUndo(null);
+    } catch (undoError) {
+      setError(undoError instanceof Error ? undoError.message : 'No se pudo deshacer.');
     } finally {
       setSaving(false);
     }
@@ -614,7 +665,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
         </div>
       </div>
 
-      {config.guide ? (
+      {config.guide && guideVisible ? (
         <section className="entity-guide" aria-label={`Cómo usar ${route.label}`}>
           <div>
             <strong>{config.guide.purpose}</strong>
@@ -624,6 +675,17 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               <span key={step}>{step}</span>
             ))}
           </div>
+          <button
+            aria-label={`Ocultar guía de ${route.label}`}
+            className="entity-guide-dismiss"
+            onClick={() => {
+              localStorage.setItem(`startup-os-guide-${entity}`, 'hidden');
+              setGuideVisible(false);
+            }}
+            type="button"
+          >
+            <X aria-hidden="true" size={15} />
+          </button>
         </section>
       ) : null}
 
@@ -709,6 +771,22 @@ export function EntityPage({ entity, route }: EntityPageProps) {
         <div className="settings-alert" role="alert">
           <AlertTriangle aria-hidden="true" size={16} />
           {error}
+        </div>
+      ) : null}
+
+      {workspaceMessage ? (
+        <div aria-live="polite" className="entity-success" role="status">
+          {workspaceMessage}
+        </div>
+      ) : null}
+
+      {taskUndo ? (
+        <div aria-live="polite" className="undo-notice" role="status">
+          <span>“{taskUndo.title}” actualizada.</span>
+          <button disabled={saving} onClick={() => void undoTaskStatusChange()} type="button">
+            <Undo2 aria-hidden="true" size={14} />
+            Deshacer
+          </button>
         </div>
       ) : null}
 
@@ -826,7 +904,6 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               relatedRecords={relatedRecords}
               saving={saving}
               workspaceAction={workspaceAction}
-              workspaceMessage={workspaceMessage}
             />
           ) : selectedRecord ? (
             <EntityDetailCard
@@ -840,7 +917,6 @@ export function EntityPage({ entity, route }: EntityPageProps) {
               record={selectedRecord}
               saving={saving}
               workspaceAction={workspaceAction}
-              workspaceMessage={workspaceMessage}
             />
           ) : (
             <div className="entity-empty entity-empty-side">
@@ -901,11 +977,11 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       ) : null}
 
       <CloseProjectDialog
-        onCancel={() => setClosingProject(false)}
+        onCancel={() => setClosingProject(null)}
         onSubmit={(payload) =>
           void runConversion('close_project', payload as unknown as Record<string, unknown>)
         }
-        open={closingProject}
+        open={Boolean(closingProject)}
         pending={Boolean(workspaceAction)}
         projectTitle={selectedRecord ? recordTitle(selectedRecord, entity) : ''}
       />

@@ -340,6 +340,53 @@
     grid-column: 3;
     text-align: left;
   }
+
+  .button,
+  .icon-button,
+  .link-button,
+  .danger-link,
+  .segment-tab,
+  .nav-link,
+  .nav-section-button,
+  .command-palette-item,
+  .quick-capture-type,
+  .record-action-more,
+  .task-action-toggle,
+  .task-action-delete,
+  .entity-guide-dismiss,
+  .connection-open-button,
+  .connection-complete-button,
+  .pipeline-open-button,
+  .entity-sort-button {
+    min-height: 44px;
+  }
+
+  .icon-button,
+  .task-action-toggle,
+  .task-action-delete,
+  .entity-guide-dismiss {
+    min-width: 44px;
+  }
+
+  .entity-guide strong,
+  .entity-guide-steps span,
+  .entity-field > span,
+  .inline-create-fields label > span,
+  .record-action-form label > span,
+  .task-action-form label > span,
+  .quick-capture label span {
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  .entity-guide {
+    padding-right: 54px;
+  }
+
+  .undo-notice {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

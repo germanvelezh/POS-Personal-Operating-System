@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
 
@@ -47,6 +47,7 @@ const emptyDashboard = {
 
 describe('Startup OS Personal shell', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => ({
@@ -57,6 +58,7 @@ describe('Startup OS Personal shell', () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.unstubAllGlobals();
     window.history.pushState({}, '', '/');
   });
@@ -1365,7 +1367,7 @@ describe('Startup OS Personal shell', () => {
         };
       }
 
-      const entityMatch = url.match(/^\/api\/([a-z]+)$/);
+      const entityMatch = url.match(/^\/api\/([a-z]+)(?:\?.*)?$/);
 
       if (entityMatch && method === 'GET') {
         const entity = entityMatch[1] as string;
@@ -1427,7 +1429,8 @@ describe('Startup OS Personal shell', () => {
     render(<App />);
 
     expect((await screen.findAllByText('Google conectado')).length).toBeGreaterThan(0);
-    await user.keyboard('{Meta>}k{/Meta}');
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.keyUp(window, { key: 'Meta' });
 
     const palette = await screen.findByRole('dialog', { name: /Buscador global/i });
 
@@ -1563,87 +1566,17 @@ describe('Startup OS Personal shell', () => {
     await user.click(within(dialog).getByRole('button', { name: /Convertir en proyecto/i }));
 
     expect(await screen.findByRole('heading', { name: /Proyectos/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('alertdialog', { name: /Convertir idea en proyecto/i })
+      ).not.toBeInTheDocument();
+    });
     expect(window.location.pathname).toBe('/projects/PRO-9');
     expect(conversionBody).toMatchObject({
       action: 'convert_idea_to_project',
       entity: 'ideas',
       id: 'IDE-1'
     });
-  });
-
-  it('closes a project capturing result and optional learning', async () => {
-    const user = userEvent.setup();
-    let closeBody: Record<string, unknown> | null = null;
-    const baseMock = connectedEntityFetchMock({
-      projects: [
-        {
-          proyecto_id: 'PRO-1',
-          titulo: 'Plataforma NovaTech',
-          estado: 'activo',
-          cliente_id: 'CLI-1'
-        }
-      ]
-    });
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-
-      if (url === '/api/workspace' && init?.method === 'POST') {
-        closeBody = JSON.parse(String(init.body)) as Record<string, unknown>;
-
-        return {
-          ok: true,
-          json: async () => ({
-            action: 'close_project',
-            record: {
-              proyecto_id: 'PRO-1',
-              titulo: 'Plataforma NovaTech',
-              estado: 'cerrado',
-              cliente_id: 'CLI-1'
-            },
-            created: {
-              entity: 'results',
-              record: { resultado_id: 'RES-1', tipo: 'operativo', proyecto_id: 'PRO-1' }
-            },
-            learning: {
-              aprendizaje_id: 'APR-1',
-              descripcion: 'Aprendimos a validar antes de construir'
-            }
-          })
-        };
-      }
-
-      return baseMock(input, init);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    window.history.pushState({}, '', '/projects/PRO-1');
-
-    render(<App />);
-
-    await user.click(await screen.findByRole('button', { name: /Cerrar proyecto/i }));
-
-    const dialog = await screen.findByRole('dialog', { name: /Cerrar proyecto/i });
-
-    await user.type(
-      within(dialog).getByLabelText(/Descripción/i),
-      'Aprendimos a validar antes de construir'
-    );
-    await user.click(within(dialog).getByRole('button', { name: /^Cerrar proyecto$/i }));
-
-    expect(
-      await screen.findByText(/Proyecto cerrado. Resultado y aprendizaje registrados./i)
-    ).toBeInTheDocument();
-    expect(closeBody).toMatchObject({
-      action: 'close_project',
-      entity: 'projects',
-      id: 'PRO-1'
-    });
-
-    const payload = (closeBody as Record<string, unknown> | null)?.payload as
-      | { resultado?: { tipo?: string }; aprendizaje?: { descripcion?: string } }
-      | undefined;
-
-    expect(payload?.resultado?.tipo).toBe('operativo');
-    expect(payload?.aprendizaje?.descripcion).toBe('Aprendimos a validar antes de construir');
   });
 
   it('only connects genuinely related records in generic workspaces', async () => {

@@ -36,6 +36,7 @@ import { EntityFactGrid } from './EntityFactGrid';
 import { InlineCreateForm } from './InlineCreateForm';
 import { ProjectTaskBoard } from './ProjectTaskBoard';
 import { RecordActionList } from './RecordActionList';
+import { ActivityTimeline } from './ActivityTimeline';
 import { TaskActionList } from './TaskActionList';
 
 export function EntityWorkspace({
@@ -53,8 +54,7 @@ export function EntityWorkspace({
   relatedLoading,
   relatedRecords,
   saving,
-  workspaceAction,
-  workspaceMessage
+  workspaceAction
 }: {
   config: EntityPageConfig;
   entity: EntityKey;
@@ -71,7 +71,6 @@ export function EntityWorkspace({
   relatedRecords: RelatedRecords;
   saving: boolean;
   workspaceAction: WorkspaceAction | null;
-  workspaceMessage: string | null;
 }) {
   const currentId = recordId(record, config);
   const title = recordTitle(record, entity);
@@ -218,14 +217,12 @@ export function EntityWorkspace({
 
       <RecordActionList entity={entity} parentId={currentId} />
 
+      {entity === 'clients' || entity === 'projects' || entity === 'opportunities' ? (
+        <ActivityTimeline parentId={currentId} />
+      ) : null}
+
       <EntityFactGrid config={config} record={record} relatedRecords={relatedRecords} />
       <EntityDocumentLinks links={documentLinks} />
-
-      {workspaceMessage ? (
-        <div className="entity-success" role="status">
-          {workspaceMessage}
-        </div>
-      ) : null}
 
       <div className="entity-workspace-menu" aria-label={`Menú de ${title}`}>
         {menuItems.map((item) => {

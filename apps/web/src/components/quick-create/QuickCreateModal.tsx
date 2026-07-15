@@ -14,6 +14,8 @@ import {
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+
 const quickCreateActions = [
   {
     label: 'Nueva idea',
@@ -102,7 +104,10 @@ const captureTypes = [
 export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const [draft, setDraft] = useState('');
+
+  useDialogFocus(open, dialogRef, onClose);
 
   useEffect(() => {
     if (open) {
@@ -132,7 +137,9 @@ export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
         aria-label="Crear rapido"
         aria-modal="true"
         className="quick-modal"
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
       >
         <div className="modal-header">
           <div>

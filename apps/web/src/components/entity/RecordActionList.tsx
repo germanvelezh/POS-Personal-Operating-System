@@ -6,7 +6,8 @@ import {
   Circle,
   Plus,
   Repeat2,
-  Trash2
+  Trash2,
+  Undo2
 } from 'lucide-react';
 import { FormEvent, useEffect, useId, useMemo, useState } from 'react';
 
@@ -54,6 +55,13 @@ export function RecordActionList({ entity, parentId }: { entity: string; parentI
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [removedAction, setRemovedAction] = useState<ActionRecord | null>(null);
+
+  useEffect(() => {
+    if (!removedAction) return;
+    const timeout = window.setTimeout(() => setRemovedAction(null), 8000);
+    return () => window.clearTimeout(timeout);
+  }, [removedAction]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,8 +164,27 @@ export function RecordActionList({ entity, parentId }: { entity: string; parentI
       setActions((current) =>
         current.filter((candidate) => candidate.accion_id !== action.accion_id)
       );
+      setRemovedAction(action);
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : 'No se pudo eliminar.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function undoRemoveAction() {
+    if (!removedAction) return;
+
+    setSaving(true);
+    setError(null);
+    try {
+      const restored = await updateAction(removedAction.accion_id, {
+        estado: removedAction.estado
+      });
+      setActions((current) => [...current, restored]);
+      setRemovedAction(null);
+    } catch (restoreError) {
+      setError(restoreError instanceof Error ? restoreError.message : 'No se pudo deshacer.');
     } finally {
       setSaving(false);
     }
@@ -290,6 +317,16 @@ export function RecordActionList({ entity, parentId }: { entity: string; parentI
           );
         })}
       </div>
+
+      {removedAction ? (
+        <div aria-live="polite" className="undo-notice" role="status">
+          <span>Acción eliminada.</span>
+          <button disabled={saving} onClick={() => void undoRemoveAction()} type="button">
+            <Undo2 aria-hidden="true" size={14} />
+            Deshacer
+          </button>
+        </div>
+      ) : null}
 
       {error ? (
         <p className="inline-create-error" role="alert">

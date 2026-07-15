@@ -157,7 +157,7 @@ function filterRecords(
       !search ||
       config.searchFields.some((field) => normalizeText(record[field]).includes(search));
     const matchesParent =
-      entity !== 'actions' ||
+      (entity !== 'actions' && entity !== 'activity') ||
       ((!parentType || normalizeText(record.entidad_tipo) === parentType) &&
         (!parentId || normalizeText(record.entidad_id) === parentId));
 

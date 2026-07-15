@@ -895,3 +895,75 @@
   background: var(--surface-strong);
   color: var(--text-soft);
 }
+
+.activity-timeline {
+  margin: 14px 18px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  padding: 14px;
+}
+
+.activity-timeline-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+}
+
+.activity-timeline h3,
+.activity-timeline p {
+  margin: 0;
+}
+
+.activity-timeline h3 {
+  color: var(--text);
+  font-size: 0.96rem;
+}
+
+.activity-timeline p {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.activity-timeline ol {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-timeline li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+}
+
+.activity-timeline li > span {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--blue);
+  box-shadow: 0 0 0 1px rgba(10, 102, 216, 0.25);
+}
+
+.activity-timeline li div {
+  display: grid;
+  gap: 3px;
+}
+
+.activity-timeline li strong {
+  color: var(--text-soft);
+  font-size: 0.84rem;
+}
+
+.activity-timeline li small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}

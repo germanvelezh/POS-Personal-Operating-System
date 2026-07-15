@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
+
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 export type CloseProjectPayload = {
   resultado: {
@@ -50,6 +52,8 @@ export function CloseProjectDialog({
   const [worked, setWorked] = useState('');
   const [failed, setFailed] = useState('');
   const [recommendation, setRecommendation] = useState('');
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocus(open, dialogRef, onCancel);
 
   if (!open) {
     return null;
@@ -86,7 +90,9 @@ export function CloseProjectDialog({
         aria-label="Cerrar proyecto"
         aria-modal="true"
         className="close-project-dialog"
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
       >
         <div className="modal-header">
           <div>

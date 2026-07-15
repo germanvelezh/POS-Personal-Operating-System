@@ -45,8 +45,14 @@ async function parseJsonResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-export async function fetchEntityRecords(entity: EntityKey): Promise<EntityRecord[]> {
-  const response = await fetch(`/api/${entity}`, {
+export async function fetchEntityRecords(
+  entity: EntityKey,
+  options: { search?: string } = {}
+): Promise<EntityRecord[]> {
+  const params = new URLSearchParams();
+  if (options.search?.trim()) params.set('search', options.search.trim());
+  const suffix = params.size > 0 ? `?${params.toString()}` : '';
+  const response = await fetch(`/api/${entity}${suffix}`, {
     credentials: 'include'
   });
   const payload = await parseJsonResponse<EntityListResponse>(response);

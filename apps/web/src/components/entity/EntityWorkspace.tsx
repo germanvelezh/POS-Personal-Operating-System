@@ -1,5 +1,6 @@
 import {
   ArrowUpRight,
+  CheckCircle2,
   CircleDollarSign,
   Files,
   Loader2,
@@ -34,6 +35,7 @@ import { EntityDocumentLinks } from './EntityDocumentLinks';
 import { EntityFactGrid } from './EntityFactGrid';
 import { InlineCreateForm } from './InlineCreateForm';
 import { ProjectTaskBoard } from './ProjectTaskBoard';
+import { TaskActionList } from './TaskActionList';
 
 export function EntityWorkspace({
   config,
@@ -44,6 +46,7 @@ export function EntityWorkspace({
   onEdit,
   onOpenRecord,
   onTaskStatusChange,
+  onUpdateRecord,
   onWorkspaceAction,
   record,
   relatedLoading,
@@ -60,6 +63,7 @@ export function EntityWorkspace({
   onEdit: (record: EntityRecord) => void;
   onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
   onTaskStatusChange: (task: EntityRecord, status: string) => void;
+  onUpdateRecord: (patch: EntityRecord) => Promise<void>;
   onWorkspaceAction: (action: WorkspaceAction) => void;
   record: EntityRecord;
   relatedLoading: boolean;
@@ -142,6 +146,17 @@ export function EntityWorkspace({
         </div>
 
         <div className="entity-workspace-primary-actions">
+          {entity === 'tasks' && String(record.estado ?? '') !== 'terminada' ? (
+            <button
+              className="button button-primary"
+              disabled={saving}
+              onClick={() => void onUpdateRecord({ estado: 'terminada' })}
+              type="button"
+            >
+              <CheckCircle2 aria-hidden="true" size={14} />
+              Completar tarea
+            </button>
+          ) : null}
           <button className="button button-secondary" onClick={() => onEdit(record)} type="button">
             <Pencil aria-hidden="true" size={14} />
             Editar
@@ -194,6 +209,10 @@ export function EntityWorkspace({
           <span>Próxima acción</span>
           <strong>{nextAction}</strong>
         </div>
+      ) : null}
+
+      {entity === 'tasks' ? (
+        <TaskActionList onUpdate={onUpdateRecord} record={record} saving={saving} />
       ) : null}
 
       <EntityFactGrid config={config} record={record} relatedRecords={relatedRecords} />
@@ -308,7 +327,94 @@ export function EntityWorkspace({
               submitLabel="Registrar pago"
             />
           ) : null}
-          <ConnectionList group={activeGroup} onOpenRecord={onOpenRecord} />
+          {activeGroup.entity === 'proposals' && entity === 'opportunities' ? (
+            <InlineCreateForm
+              fields={[
+                { label: 'Título de la propuesta', name: 'titulo', required: true, type: 'text' },
+                { label: 'Precio', name: 'precio', type: 'number' }
+              ]}
+              onSubmit={(values) =>
+                onCreateConnected('proposals', {
+                  ...values,
+                  cliente_id: String(record.cliente_id ?? ''),
+                  oportunidad_id: currentId
+                })
+              }
+              pending={saving}
+              submitLabel="Crear propuesta"
+            />
+          ) : null}
+          {activeGroup.entity === 'research' && ['ideas', 'projects'].includes(entity) ? (
+            <InlineCreateForm
+              fields={[
+                { label: 'Título de la investigación', name: 'titulo', required: true, type: 'text' },
+                {
+                  label: 'Propósito',
+                  name: 'proposito',
+                  options: [
+                    { label: 'Explorar', value: 'explorar' },
+                    { label: 'Validar', value: 'validar' },
+                    { label: 'Mejorar', value: 'mejorar' },
+                    { label: 'Decidir', value: 'decidir' }
+                  ],
+                  required: true,
+                  type: 'select'
+                }
+              ]}
+              onSubmit={(values) =>
+                onCreateConnected('research', {
+                  ...values,
+                  cliente_id: String(record.cliente_id ?? ''),
+                  origen_id: currentId,
+                  tipo_origen: entity === 'ideas' ? 'idea' : 'proyecto'
+                })
+              }
+              pending={saving}
+              submitLabel="Crear investigación"
+            />
+          ) : null}
+          {activeGroup.entity === 'validations' && ['ideas', 'projects', 'research', 'opportunities'].includes(entity) ? (
+            <InlineCreateForm
+              fields={[
+                { label: 'Hipótesis', name: 'hipotesis', required: true, type: 'text' },
+                {
+                  label: 'Método',
+                  name: 'metodo',
+                  options: [
+                    { label: 'Entrevista', value: 'entrevista' },
+                    { label: 'Prototipo', value: 'prototipo' },
+                    { label: 'Prueba interna', value: 'prueba_interna' },
+                    { label: 'Prueba cliente', value: 'prueba_cliente' },
+                    { label: 'Venta real', value: 'venta_real' }
+                  ],
+                  required: true,
+                  type: 'select'
+                }
+              ]}
+              onSubmit={(values) =>
+                onCreateConnected('validations', {
+                  ...values,
+                  origen_id: currentId,
+                  tipo_origen:
+                    entity === 'research'
+                      ? 'investigacion'
+                      : entity === 'opportunities'
+                        ? 'oportunidad'
+                        : entity === 'projects'
+                          ? 'proyecto'
+                          : 'idea'
+                })
+              }
+              pending={saving}
+              submitLabel="Crear validación"
+            />
+          ) : null}
+          <ConnectionList
+            group={activeGroup}
+            onOpenRecord={onOpenRecord}
+            onTaskStatusChange={onTaskStatusChange}
+            saving={saving}
+          />
         </>
       ) : null}
 

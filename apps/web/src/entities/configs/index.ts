@@ -15,11 +15,23 @@ export const relationConfigs: Record<RelationKey, RelationConfig> = {
     idField: 'cliente_id',
     titleField: 'nombre'
   },
+  ideas: {
+    allowedStatuses: ['capturada', 'en_revision', 'en_investigacion', 'en_validacion', 'priorizada', 'aprobada'],
+    entity: 'ideas',
+    idField: 'idea_id',
+    titleField: 'titulo'
+  },
   invoices: {
     allowedStatuses: ['facturada', 'pagada_parcialmente', 'vencida'],
     entity: 'invoices',
     idField: 'factura_id',
     titleField: 'concepto'
+  },
+  needs: {
+    allowedStatuses: ['nueva', 'en_analisis'],
+    entity: 'needs',
+    idField: 'necesidad_id',
+    titleField: 'descripcion'
   },
   opportunities: {
     allowedStatuses: [
@@ -38,6 +50,12 @@ export const relationConfigs: Record<RelationKey, RelationConfig> = {
     allowedStatuses: ['activo', 'planeado', 'bloqueado', 'en_revision', 'en_pausa'],
     entity: 'projects',
     idField: 'proyecto_id',
+    titleField: 'titulo'
+  },
+  research: {
+    allowedStatuses: ['pendiente', 'en_curso', 'completa', 'requiere_validacion'],
+    entity: 'research',
+    idField: 'investigacion_id',
     titleField: 'titulo'
   }
 };
@@ -136,6 +154,13 @@ export const statusOptions = {
     { label: 'Cumplido', value: 'cumplido' },
     { label: 'Vencido', value: 'vencido' },
     { label: 'Cancelado', value: 'cancelado' }
+  ],
+  trainings: [
+    { label: 'Por evaluar', value: 'por_evaluar' },
+    { label: 'Planeado', value: 'planeado' },
+    { label: 'En curso', value: 'en_curso' },
+    { label: 'Completado', value: 'completado' },
+    { label: 'Descartado', value: 'descartado' }
   ]
 } satisfies Partial<Record<EntityKey, Array<{ label: string; value: string }>>>;
 
@@ -369,9 +394,12 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       },
       { label: 'Responsable', name: 'responsable', required: true },
       { label: 'Fecha vencimiento', name: 'fecha_vencimiento', type: 'date' },
-      { label: 'Descripción', name: 'descripcion', type: 'textarea' },
-      { label: 'Próxima acción', name: 'proxima_accion' }
+      { label: 'Descripción', name: 'descripcion', type: 'textarea' }
     ],
+    guide: {
+      purpose: 'Cada tarea reúne acciones concretas. Puedes completarla con un clic o dividirla en varias acciones con fecha.',
+      steps: ['Captura la tarea', 'Agrega acciones y fechas', 'Completa desde la lista o el kanban']
+    },
     idField: 'tarea_id',
     linkFields: [],
     statusField: 'estado',
@@ -414,6 +442,10 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { label: 'Descripción', name: 'descripcion', type: 'textarea' },
       { label: 'Próxima acción', name: 'proxima_accion' }
     ],
+    guide: {
+      purpose: 'La oportunidad es el contenedor comercial. Aquí se controla si existe propuesta, si fue enviada y qué sigue.',
+      steps: ['Califica la oportunidad', 'Crea y envía la propuesta', 'Negocia y convierte en proyecto']
+    },
     idField: 'oportunidad_id',
     linkFields: [],
     statusField: 'estado',
@@ -595,16 +627,46 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { field: 'titulo', label: 'Investigación' },
       { field: 'estado', label: 'Estado', tone: true },
       { field: 'tipo_origen', label: 'Origen' },
-      { field: 'origen_id', label: 'Origen ID' },
+      {
+        field: 'origen_id',
+        label: 'Origen',
+        relationBy: {
+          sourceField: 'tipo_origen',
+          map: {
+            cliente: 'clients',
+            idea: 'ideas',
+            necesidad: 'needs',
+            oportunidad: 'opportunities',
+            proyecto: 'projects'
+          }
+        }
+      },
       { field: 'doc_url', label: 'Doc', type: 'link' }
     ],
     defaultValues: {
       estado: 'pendiente',
+      proposito: 'explorar',
       tipo_origen: 'idea'
     },
     entity: 'research',
     fields: [
       { group: 'Datos básicos', label: 'Título', name: 'titulo', required: true },
+      {
+        group: 'Datos básicos',
+        label: '¿Para qué se hace?',
+        name: 'proposito',
+        options: [
+          { label: 'Explorar una idea o problema', value: 'explorar' },
+          { label: 'Validar una hipótesis', value: 'validar' },
+          { label: 'Mejorar algo existente', value: 'mejorar' },
+          { label: 'Comparar alternativas', value: 'comparar' },
+          { label: 'Tomar una decisión', value: 'decidir' },
+          { label: 'Resolver un problema', value: 'resolver_problema' }
+        ],
+        required: true,
+        type: 'select',
+        wide: true
+      },
       {
         group: 'Datos básicos',
         label: 'Estado',
@@ -627,13 +689,33 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
         required: true,
         type: 'select'
       },
-      { group: 'Relaciones', label: 'Origen ID', name: 'origen_id', required: true },
+      {
+        group: 'Relaciones',
+        label: 'Registro de origen',
+        name: 'origen_id',
+        relationBy: {
+          sourceField: 'tipo_origen',
+          map: {
+            cliente: 'clients',
+            idea: 'ideas',
+            necesidad: 'needs',
+            oportunidad: 'opportunities',
+            proyecto: 'projects'
+          }
+        },
+        required: true,
+        type: 'select'
+      },
       { group: 'Relaciones', label: 'Cliente', name: 'cliente_id', relation: 'clients', type: 'select' },
       { group: 'Evaluación', label: 'Problema', name: 'problema', type: 'textarea' },
       { group: 'Evaluación', label: 'Hallazgos', name: 'hallazgos', type: 'textarea' },
       { group: 'Evaluación', label: 'Conclusión', name: 'conclusion', type: 'textarea' },
       { group: 'Evaluación', label: 'Recomendación', name: 'recomendacion', type: 'textarea' }
     ],
+    guide: {
+      purpose: 'Una investigación responde una pregunta para mejorar, validar, comparar o decidir. Siempre nace desde un registro real.',
+      steps: ['Elige el origen', 'Define el propósito', 'Registra hallazgos y recomendación']
+    },
     idField: 'investigacion_id',
     linkFields: [{ field: 'doc_url', label: 'Doc investigación' }],
     statusField: 'estado',
@@ -693,12 +775,28 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
         options: [
           { label: 'Idea', value: 'idea' },
           { label: 'Investigación', value: 'investigacion' },
-          { label: 'Oportunidad', value: 'oportunidad' }
+          { label: 'Oportunidad', value: 'oportunidad' },
+          { label: 'Proyecto', value: 'proyecto' }
         ],
         required: true,
         type: 'select'
       },
-      { group: 'Relaciones', label: 'Origen ID', name: 'origen_id', required: true },
+      {
+        group: 'Relaciones',
+        label: 'Registro a validar',
+        name: 'origen_id',
+        relationBy: {
+          sourceField: 'tipo_origen',
+          map: {
+            idea: 'ideas',
+            investigacion: 'research',
+            oportunidad: 'opportunities',
+            proyecto: 'projects'
+          }
+        },
+        required: true,
+        type: 'select'
+      },
       { group: 'Evaluación', label: 'Criterio de éxito', name: 'criterio_exito' },
       { group: 'Evaluación', label: 'Resultado', name: 'resultado', type: 'textarea' },
       {
@@ -716,6 +814,10 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { group: 'Seguimiento', label: 'Aprendizaje', name: 'aprendizaje', type: 'textarea' },
       { group: 'Seguimiento', label: 'Evidencia', name: 'evidencia' }
     ],
+    guide: {
+      purpose: 'Una validación sirve para convertir una hipótesis en una decisión sustentada por evidencia.',
+      steps: ['Formula la hipótesis', 'Define método y criterio de éxito', 'Registra resultado y decisión']
+    },
     idField: 'validacion_id',
     linkFields: [],
     titleField: 'hipotesis',
@@ -968,7 +1070,20 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
     columns: [
       { field: 'descripcion', label: 'Aprendizaje' },
       { field: 'origen', label: 'Origen' },
-      { field: 'origen_id', label: 'Origen ID' },
+      {
+        field: 'origen_id',
+        label: 'Registro de origen',
+        relationBy: {
+          sourceField: 'origen',
+          map: {
+            cliente: 'clients',
+            idea: 'ideas',
+            investigacion: 'research',
+            oportunidad: 'opportunities',
+            proyecto: 'projects'
+          }
+        }
+      },
       { field: 'recomendacion_futura', label: 'Recomendación' }
     ],
     defaultValues: {
@@ -997,7 +1112,23 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
         required: true,
         type: 'select'
       },
-      { group: 'Relaciones', label: 'Origen ID', name: 'origen_id', required: true },
+      {
+        group: 'Relaciones',
+        label: 'Registro de origen',
+        name: 'origen_id',
+        relationBy: {
+          sourceField: 'origen',
+          map: {
+            cliente: 'clients',
+            idea: 'ideas',
+            investigacion: 'research',
+            oportunidad: 'opportunities',
+            proyecto: 'projects'
+          }
+        },
+        required: true,
+        type: 'select'
+      },
       { group: 'Evaluación', label: 'Qué funcionó', name: 'que_funciono', type: 'textarea' },
       { group: 'Evaluación', label: 'Qué no funcionó', name: 'que_no_funciono', type: 'textarea' },
       {
@@ -1011,6 +1142,83 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
     linkFields: [],
     titleField: 'descripcion',
     views: [{ label: 'Todos' }]
+  },
+  trainings: {
+    columns: [
+      { field: 'titulo', label: 'Entrenamiento' },
+      { field: 'estado', label: 'Estado', tone: true },
+      { field: 'prioridad', label: 'Prioridad', tone: true },
+      { field: 'costo', label: 'Costo', type: 'currency' },
+      { field: 'fecha_objetivo', label: 'Fecha objetivo', type: 'date' }
+    ],
+    defaultValues: {
+      estado: 'por_evaluar',
+      moneda: 'COP',
+      prioridad: 'media',
+      tipo: 'curso'
+    },
+    entity: 'trainings',
+    fields: [
+      { group: 'Datos básicos', label: 'Nombre', name: 'titulo', required: true },
+      {
+        group: 'Datos básicos',
+        label: 'Tipo',
+        name: 'tipo',
+        options: [
+          { label: 'Curso', value: 'curso' },
+          { label: 'Taller', value: 'taller' },
+          { label: 'Certificación', value: 'certificacion' },
+          { label: 'Libro', value: 'libro' },
+          { label: 'Mentoría', value: 'mentoria' },
+          { label: 'Evento', value: 'evento' },
+          { label: 'Otro', value: 'otro' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Datos básicos',
+        label: 'Estado',
+        name: 'estado',
+        options: statusOptions.trainings,
+        required: true,
+        type: 'select'
+      },
+      {
+        group: 'Datos básicos',
+        label: 'Prioridad',
+        name: 'prioridad',
+        options: [
+          { label: 'Baja', value: 'baja' },
+          { label: 'Media', value: 'media' },
+          { label: 'Alta', value: 'alta' }
+        ],
+        required: true,
+        type: 'select'
+      },
+      { group: 'Intención', label: '¿Qué quiero aprender?', name: 'objetivo', required: true, type: 'textarea' },
+      { group: 'Intención', label: 'Resultado esperado', name: 'resultado_esperado', type: 'textarea' },
+      { group: 'Plan', label: 'Proveedor', name: 'proveedor' },
+      { group: 'Plan', label: 'Costo', name: 'costo', type: 'number' },
+      { group: 'Plan', label: 'Fecha objetivo', name: 'fecha_objetivo', type: 'date' },
+      { group: 'Plan', label: 'Enlace', name: 'url', type: 'url' },
+      { group: 'Seguimiento', label: 'Notas', name: 'notas', type: 'textarea' }
+    ],
+    guide: {
+      purpose: 'Planifica formación con intención: qué quieres aprender, qué resultado esperas, cuánto cuesta y cuándo hacerlo.',
+      steps: ['Evalúa valor y costo', 'Agenda una fecha objetivo', 'Marca en curso o completado']
+    },
+    idField: 'entrenamiento_id',
+    linkFields: [{ field: 'url', label: 'Abrir entrenamiento' }],
+    statusField: 'estado',
+    titleField: 'titulo',
+    views: [
+      { label: 'Todos' },
+      { label: 'Por evaluar', status: 'por_evaluar' },
+      { label: 'Planeados', status: 'planeado' },
+      { label: 'En curso', status: 'en_curso' },
+      { label: 'Completados', status: 'completado' }
+    ]
   }
 };
 
@@ -1031,17 +1239,18 @@ export const relationLoadKeys: Record<EntityKey, EntityKey[]> = {
   contracts: ['clients'],
   ideas: ['clients', 'projects', 'opportunities', 'tasks', 'validations', 'research'],
   invoices: ['clients', 'projects', 'opportunities', 'payments'],
-  learnings: [],
+  learnings: ['clients', 'ideas', 'opportunities', 'projects', 'research'],
   milestones: ['projects'],
   needs: ['clients', 'projects'],
-  opportunities: ['clients', 'projects', 'ideas', 'invoices'],
+  opportunities: ['clients', 'projects', 'ideas', 'invoices', 'proposals', 'validations'],
   payments: ['clients', 'invoices'],
-  projects: ['clients', 'tasks', 'ideas', 'opportunities', 'invoices', 'milestones', 'needs'],
+  projects: ['clients', 'tasks', 'ideas', 'opportunities', 'invoices', 'milestones', 'needs', 'research', 'validations'],
   proposals: ['clients', 'opportunities'],
-  research: ['clients'],
+  research: ['clients', 'ideas', 'projects', 'opportunities', 'needs', 'validations'],
   results: ['clients', 'projects'],
   tasks: ['projects', 'clients'],
-  validations: []
+  trainings: [],
+  validations: ['ideas', 'research', 'opportunities', 'projects']
 };
 
 export function createInitialForm(config: EntityPageConfig, record?: EntityRecord) {
@@ -1128,7 +1337,7 @@ export function buildRelationOptions(relation: RelationKey, records: EntityRecor
     .filter((record) => {
       const status = String(record.estado ?? '').toLowerCase();
 
-      return relationConfig.allowedStatuses.includes(status);
+      return relationConfig.allowedStatuses.length === 0 || relationConfig.allowedStatuses.includes(status);
     })
     .filter((record) => record[relationConfig.idField])
     .map((record) => {

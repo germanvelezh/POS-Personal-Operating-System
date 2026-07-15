@@ -54,6 +54,7 @@ describe('entity configs and schemas', () => {
       'payments',
       'results',
       'learnings',
+      'trainings',
       'documents',
       'relations',
       'configuration',

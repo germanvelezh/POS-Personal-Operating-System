@@ -1,4 +1,5 @@
 import {
+  BookOpenCheck,
   BriefcaseBusiness,
   CheckSquare,
   CircleAlert,
@@ -54,6 +55,13 @@ const quickCreateActions = [
     icon: CheckSquare,
     tone: 'neutral',
     to: '/tasks?new=1'
+  },
+  {
+    label: 'Nuevo entrenamiento',
+    detail: 'Define el objetivo, la fecha y el costo.',
+    icon: BookOpenCheck,
+    tone: 'green',
+    to: '/trainings?new=1'
   },
   {
     label: 'Nueva oportunidad',

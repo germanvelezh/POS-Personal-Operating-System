@@ -20,12 +20,13 @@ function EntityField({
 
   if (field.type === 'select') {
     return (
-      <label className="entity-field" htmlFor={id}>
+      <label className={`entity-field${field.wide ? ' entity-field-wide' : ''}`} htmlFor={id}>
         <span>{field.label}</span>
         <select
           aria-required={field.required}
           id={id}
           onChange={(event) => onChange(field.name, event.target.value)}
+          required={field.required}
           value={value}
         >
           <option value="">Seleccionar</option>
@@ -50,6 +51,7 @@ function EntityField({
           aria-required={field.required}
           id={id}
           onChange={(event) => onChange(field.name, event.target.value)}
+          required={field.required}
           rows={4}
           value={value}
         />
@@ -58,13 +60,14 @@ function EntityField({
   }
 
   return (
-    <label className="entity-field" htmlFor={id}>
+    <label className={`entity-field${field.wide ? ' entity-field-wide' : ''}`} htmlFor={id}>
       <span>{field.label}</span>
       <input
         aria-required={field.required}
         id={id}
         inputMode={field.type === 'number' ? 'decimal' : undefined}
         onChange={(event) => onChange(field.name, event.target.value)}
+        required={field.required}
         type={field.type ?? 'text'}
         value={value}
       />
@@ -114,6 +117,7 @@ export function EntityFormPanel({
         {config.fields.map((field, index) => {
           const previousGroup = config.fields[index - 1]?.group;
           const showGroupLabel = Boolean(field.group) && field.group !== previousGroup;
+          const dynamicRelation = field.relationBy?.map[formValues[field.relationBy.sourceField] ?? ''];
 
           return (
             <Fragment key={field.name}>
@@ -123,7 +127,13 @@ export function EntityFormPanel({
               <EntityField
                 field={field}
                 onChange={onFieldChange}
-                options={field.relation ? relationOptions[field.relation] : undefined}
+                options={
+                  field.relation
+                    ? relationOptions[field.relation]
+                    : dynamicRelation
+                      ? relationOptions[dynamicRelation]
+                      : undefined
+                }
                 value={formValues[field.name] ?? ''}
               />
             </Fragment>

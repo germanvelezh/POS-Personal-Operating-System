@@ -14,7 +14,8 @@ export type EntityKey =
   | 'invoices'
   | 'payments'
   | 'results'
-  | 'learnings';
+  | 'learnings'
+  | 'trainings';
 
 export type EntityRecord = Record<string, string | number | boolean | null | undefined>;
 

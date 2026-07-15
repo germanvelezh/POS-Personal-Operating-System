@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
 
@@ -74,6 +74,8 @@ describe('Startup OS Personal shell', () => {
     expect(screen.getByRole('link', { name: /Oportunidades/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Facturas/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Investigaciones/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Entrenamientos/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Propuestas$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Documentos/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Automatizaciones/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Configuracion/i })).toBeInTheDocument();
@@ -179,6 +181,7 @@ describe('Startup OS Personal shell', () => {
     expect(screen.getByRole('button', { name: /Nuevo cliente/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nuevo proyecto/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nueva tarea/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nuevo entrenamiento/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nueva oportunidad/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nueva factura/i })).toBeInTheDocument();
     expect(screen.getByText(/Captura en segundos/i)).toBeInTheDocument();
@@ -2011,6 +2014,122 @@ describe('Startup OS Personal shell', () => {
     });
   });
 
+  it('creates proposals inside an opportunity and marks the opportunity as pending proposal', async () => {
+    const user = userEvent.setup();
+    let proposalBody: Record<string, unknown> | null = null;
+    let opportunityPatch: Record<string, unknown> | null = null;
+    const opportunity = {
+      oportunidad_id: 'OPP-1',
+      titulo: 'Expansión NovaTech',
+      estado: 'calificada',
+      cliente_id: 'CLI-1'
+    };
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', nombre: 'NovaTech', estado: 'activo' }],
+      opportunities: [opportunity]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/proposals' && init?.method === 'POST') {
+        proposalBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'proposals',
+            record: { propuesta_id: 'PROP-1', estado: 'borrador', ...proposalBody }
+          })
+        };
+      }
+
+      if (url === '/api/opportunities/OPP-1' && init?.method === 'PUT') {
+        opportunityPatch = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'opportunities',
+            record: { ...opportunity, ...opportunityPatch }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/opportunities/OPP-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Propuestas 0/i }));
+    await user.type(screen.getByLabelText('Título de la propuesta'), 'Propuesta de expansión');
+    await user.type(screen.getByLabelText('Precio'), '25000000');
+    await user.click(screen.getByRole('button', { name: /^Crear propuesta$/i }));
+
+    await waitFor(() => {
+      expect(proposalBody).toMatchObject({
+        cliente_id: 'CLI-1',
+        oportunidad_id: 'OPP-1',
+        precio: 25000000,
+        titulo: 'Propuesta de expansión'
+      });
+      expect(opportunityPatch).toMatchObject({
+        estado: 'propuesta_pendiente',
+        propuesta_id: 'PROP-1'
+      });
+    });
+  });
+
+  it('completes a client task with one action from the connected task list', async () => {
+    const user = userEvent.setup();
+    let taskPatch: Record<string, unknown> | null = null;
+    const task = {
+      tarea_id: 'TAR-1',
+      titulo: 'Confirmar reunión',
+      estado: 'pendiente',
+      proyecto_id: 'PRO-1'
+    };
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', nombre: 'NovaTech', estado: 'activo' }],
+      projects: [
+        {
+          proyecto_id: 'PRO-1',
+          titulo: 'Implementación CRM',
+          estado: 'activo',
+          cliente_id: 'CLI-1'
+        }
+      ],
+      tasks: [task]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/tasks/TAR-1' && init?.method === 'PUT') {
+        taskPatch = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'tasks',
+            record: { ...task, ...taskPatch }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/clients/CLI-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Tareas 1/i }));
+    await user.click(screen.getByRole('button', { name: 'Completar Confirmar reunión' }));
+
+    await waitFor(() => expect(taskPatch).toMatchObject({ estado: 'terminada' }));
+  });
+
   it('shows module-specific copy in empty states', async () => {
     vi.stubGlobal('fetch', connectedEntityFetchMock());
     window.history.pushState({}, '', '/ideas');
@@ -2022,6 +2141,47 @@ describe('Startup OS Personal shell', () => {
       screen.getByText(/Captura ideas para priorizarlas y convertirlas/i)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Crear idea/i })).toBeInTheDocument();
+  });
+
+  it('selects an investigation origin by record name instead of a technical ID', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        ideas: [{ idea_id: 'IDE-1', titulo: 'Idea Alpha', estado: 'capturada' }],
+        projects: [{ proyecto_id: 'PRO-1', titulo: 'Proyecto Beta', estado: 'activo' }]
+      })
+    );
+    window.history.pushState({}, '', '/research?new=1');
+
+    render(<App />);
+
+    expect(await screen.findByLabelText('¿Para qué se hace?')).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText('Registro de origen')).getByRole('option', {
+        name: 'Idea Alpha'
+      })
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Tipo de origen'), 'proyecto');
+
+    expect(
+      within(screen.getByLabelText('Registro de origen')).getByRole('option', {
+        name: 'Proyecto Beta'
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('offers a training plan with objective, cost and target date', async () => {
+    vi.stubGlobal('fetch', connectedEntityFetchMock());
+    window.history.pushState({}, '', '/trainings?new=1');
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Entrenamientos' })).toBeInTheDocument();
+    expect(screen.getByLabelText('¿Qué quiero aprender?')).toBeInTheDocument();
+    expect(screen.getByLabelText('Costo')).toBeInTheDocument();
+    expect(screen.getByLabelText('Fecha objetivo')).toBeInTheDocument();
   });
 
   it('moves a task between kanban columns with drag and drop', async () => {

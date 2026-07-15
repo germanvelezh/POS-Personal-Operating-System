@@ -18,6 +18,7 @@ export type EntityRouteKey =
   | 'research'
   | 'results'
   | 'tasks'
+  | 'trainings'
   | 'validations';
 
 export type EntityRouteConfig = {
@@ -213,6 +214,20 @@ export const entityRouteConfigs: Record<EntityRouteKey, EntityRouteConfig> = {
     requiredCreateFields: ['origen', 'origen_id', 'descripcion'],
     searchFields: ['descripcion', 'que_funciono', 'que_no_funciono', 'recomendacion_futura'],
     titleField: 'descripcion'
+  },
+  trainings: {
+    defaults: {
+      estado: 'por_evaluar',
+      moneda: 'COP',
+      prioridad: 'media',
+      tipo: 'curso'
+    },
+    idField: 'entrenamiento_id',
+    repositoryKey: 'trainings',
+    requiredCreateFields: ['titulo'],
+    searchFields: ['titulo', 'objetivo', 'resultado_esperado', 'proveedor', 'notas'],
+    statusField: 'estado',
+    titleField: 'titulo'
   },
   documents: {
     defaults: {

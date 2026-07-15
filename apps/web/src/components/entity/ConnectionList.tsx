@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 
 import {
   entityIcons,
@@ -15,10 +15,14 @@ import type { ConnectionGroup } from './connections';
 
 export function ConnectionList({
   group,
-  onOpenRecord
+  onOpenRecord,
+  onTaskStatusChange,
+  saving = false
 }: {
   group: ConnectionGroup;
   onOpenRecord: (entity: EntityKey, record: EntityRecord) => void;
+  onTaskStatusChange?: (task: EntityRecord, status: string) => void;
+  saving?: boolean;
 }) {
   const Icon = entityIcons[group.entity];
 
@@ -72,16 +76,30 @@ export function ConnectionList({
                   {nextAction ? <span>{nextAction}</span> : null}
                 </div>
 
-                {group.entity !== 'milestones' ? (
-                  <button
-                    className="connection-open-button"
-                    onClick={() => onOpenRecord(group.entity, record)}
-                    type="button"
-                  >
-                    Abrir {entityLabels[group.entity].singular.toLowerCase()}
-                    <ArrowUpRight aria-hidden="true" size={14} />
-                  </button>
-                ) : null}
+                <div className="connection-card-actions">
+                  {group.entity === 'tasks' && String(record.estado ?? '') !== 'terminada' ? (
+                    <button
+                      aria-label={`Completar ${recordTitle(record, group.entity)}`}
+                      className="connection-complete-button"
+                      disabled={saving}
+                      onClick={() => onTaskStatusChange?.(record, 'terminada')}
+                      type="button"
+                    >
+                      <CheckCircle2 aria-hidden="true" size={14} />
+                      Completar
+                    </button>
+                  ) : null}
+                  {group.entity !== 'milestones' ? (
+                    <button
+                      className="connection-open-button"
+                      onClick={() => onOpenRecord(group.entity, record)}
+                      type="button"
+                    >
+                      Abrir {entityLabels[group.entity].singular.toLowerCase()}
+                      <ArrowUpRight aria-hidden="true" size={14} />
+                    </button>
+                  ) : null}
+                </div>
               </article>
             );
           })}

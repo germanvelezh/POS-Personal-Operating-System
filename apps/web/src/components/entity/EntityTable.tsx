@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckCircle2, ExternalLink } from 'lucide-react';
 import { CSSProperties, KeyboardEvent, useMemo, useState } from 'react';
 
 import {
@@ -16,14 +16,17 @@ import { Badge } from '../ui/Badge';
 type RelationTitles = Partial<Record<RelationKey, Record<string, string>>>;
 
 function resolveCell(record: EntityRecord, column: ColumnConfig, relationTitles?: RelationTitles) {
-  if (column.relation) {
+  const dynamicRelation = column.relationBy?.map[String(record[column.relationBy.sourceField] ?? '')];
+  const relation = column.relation ?? dynamicRelation;
+
+  if (relation) {
     const raw = String(record[column.field] ?? '').trim();
 
     if (!raw) {
       return 'Sin dato';
     }
 
-    return relationTitles?.[column.relation]?.[raw] ?? raw;
+    return relationTitles?.[relation]?.[raw] ?? raw;
   }
 
   return formatCellValue(record, column);
@@ -46,6 +49,7 @@ export function EntityTable({
   entityColumns,
   onRowKeyDown,
   onSelectRecord,
+  onTaskStatusChange,
   records,
   relationTitles
 }: {
@@ -54,6 +58,7 @@ export function EntityTable({
   entityColumns: string;
   onRowKeyDown: (event: KeyboardEvent<HTMLDivElement>, record: EntityRecord) => void;
   onSelectRecord: (record: EntityRecord) => void;
+  onTaskStatusChange?: (task: EntityRecord, status: string) => void;
   records: EntityRecord[];
   relationTitles?: RelationTitles;
 }) {
@@ -160,7 +165,23 @@ export function EntityTable({
               }
 
               return index === 0 ? (
-                <strong key={column.field}>{resolveCell(record, column, relationTitles)}</strong>
+                <span className="entity-primary-cell" key={column.field}>
+                  <strong>{resolveCell(record, column, relationTitles)}</strong>
+                  {config.entity === 'tasks' && String(record.estado ?? '') !== 'terminada' ? (
+                    <button
+                      aria-label={`Completar ${String(record.titulo ?? 'tarea')}`}
+                      className="entity-quick-complete"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onTaskStatusChange?.(record, 'terminada');
+                      }}
+                      onKeyDown={(event) => event.stopPropagation()}
+                      type="button"
+                    >
+                      <CheckCircle2 aria-hidden="true" size={14} />
+                    </button>
+                  ) : null}
+                </span>
               ) : (
                 <span key={column.field}>{resolveCell(record, column, relationTitles)}</span>
               );

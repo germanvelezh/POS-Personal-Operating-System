@@ -17,14 +17,14 @@ const paletteEntities: EntityKey[] = [
   'research',
   'validations',
   'opportunities',
-  'proposals',
   'contracts',
   'projects',
   'tasks',
   'invoices',
   'payments',
   'results',
-  'learnings'
+  'learnings',
+  'trainings'
 ];
 
 type PaletteCommand = {

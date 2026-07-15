@@ -1,5 +1,6 @@
 import {
   Banknote,
+  BookOpenCheck,
   BriefcaseBusiness,
   CheckCheck,
   CircleAlert,
@@ -23,7 +24,19 @@ import type { EntityKey, EntityRecord } from '../services/entities';
 import { entityPageConfigs, relationConfigs } from './configs';
 
 export type FieldType = 'date' | 'email' | 'number' | 'select' | 'tel' | 'text' | 'textarea' | 'url';
-export type RelationKey = 'clients' | 'invoices' | 'opportunities' | 'projects';
+export type RelationKey =
+  | 'clients'
+  | 'ideas'
+  | 'invoices'
+  | 'needs'
+  | 'opportunities'
+  | 'projects'
+  | 'research';
+
+export type DynamicRelationConfig = {
+  map: Partial<Record<string, RelationKey>>;
+  sourceField: string;
+};
 
 export type FieldConfig = {
   group?: string;
@@ -31,14 +44,17 @@ export type FieldConfig = {
   name: string;
   options?: Array<{ label: string; value: string }>;
   relation?: RelationKey;
+  relationBy?: DynamicRelationConfig;
   required?: boolean;
   type?: FieldType;
+  wide?: boolean;
 };
 
 export type ColumnConfig = {
   field: string;
   label: string;
   relation?: RelationKey;
+  relationBy?: DynamicRelationConfig;
   tone?: boolean;
   type?: 'currency' | 'date' | 'link' | 'number' | 'text';
 };
@@ -54,6 +70,10 @@ export type EntityPageConfig = {
   defaultValues: Record<string, string>;
   entity: EntityKey;
   fields: FieldConfig[];
+  guide?: {
+    purpose: string;
+    steps: string[];
+  };
   idField: string;
   linkFields: Array<{ field: string; label: string }>;
   statusField?: string;
@@ -83,6 +103,7 @@ export const entityLabels: Record<EntityKey, { label: string; singular: string; 
   research: { label: 'Investigaciones', path: '/research', singular: 'Investigación' },
   results: { label: 'Resultados', path: '/results', singular: 'Resultado' },
   tasks: { label: 'Tareas', path: '/tasks', singular: 'Tarea' },
+  trainings: { label: 'Entrenamientos', path: '/trainings', singular: 'Entrenamiento' },
   validations: { label: 'Validaciones', path: '/validations', singular: 'Validación' }
 };
 
@@ -97,7 +118,8 @@ export const archiveStates: Partial<Record<EntityKey, string>> = {
   projects: 'cancelado',
   proposals: 'rechazada',
   research: 'archivada',
-  tasks: 'cancelada'
+  tasks: 'cancelada',
+  trainings: 'descartado'
 };
 
 export const entityIcons: Record<EntityKey, typeof FilePlus2> = {
@@ -116,10 +138,12 @@ export const entityIcons: Record<EntityKey, typeof FilePlus2> = {
   research: FlaskConical,
   results: Trophy,
   tasks: ListChecks,
+  trainings: BookOpenCheck,
   validations: CheckCheck
 };
 
 export const numberFieldNames = new Set([
+  'costo',
   'dinero_potencial',
   'esfuerzo',
   'impacto',
@@ -309,6 +333,10 @@ export const entityEmptyCopy: Record<EntityKey, { hint: string; title: string }>
     hint: 'Divide los proyectos en tareas con prioridad y fecha de vencimiento.',
     title: 'Aún no hay tareas'
   },
+  trainings: {
+    hint: 'Define qué quieres aprender, para qué, cuándo y cuánto estás dispuesto a invertir.',
+    title: 'Aún no hay entrenamientos'
+  },
   validations: {
     hint: 'Registra hipótesis con método y resultado para decidir con evidencia.',
     title: 'Aún no hay validaciones'
@@ -343,21 +371,25 @@ function findRelatedRecord(
 }
 
 function formatRelationValue(
+  record: EntityRecord,
   field: FieldConfig,
   value: unknown,
   relatedRecords: RelatedRecords
 ) {
-  if (!field.relation || !hasValue(value)) {
+  const dynamicRelation = field.relationBy?.map[String(record[field.relationBy.sourceField] ?? '')];
+  const relation = field.relation ?? dynamicRelation;
+
+  if (!relation || !hasValue(value)) {
     return '';
   }
 
-  const relatedRecord = findRelatedRecord(relatedRecords, field.relation, value);
+  const relatedRecord = findRelatedRecord(relatedRecords, relation, value);
 
   if (!relatedRecord) {
     return String(value ?? '');
   }
 
-  return `${recordTitle(relatedRecord, relationConfigs[field.relation].entity)} · ${value}`;
+  return `${recordTitle(relatedRecord, relationConfigs[relation].entity)} · ${value}`;
 }
 
 export function formatFieldValue(
@@ -367,8 +399,8 @@ export function formatFieldValue(
 ) {
   const value = record[field.name];
 
-  if (field.relation) {
-    return formatRelationValue(field, value, relatedRecords) || 'Sin dato';
+  if (field.relation || field.relationBy) {
+    return formatRelationValue(record, field, value, relatedRecords) || 'Sin dato';
   }
 
   if (field.options) {

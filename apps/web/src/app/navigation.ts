@@ -1,11 +1,11 @@
 import {
   Banknote,
+  BookOpenCheck,
   Bot,
   BriefcaseBusiness,
   CheckCheck,
   CircleAlert,
   Contact,
-  FileSignature,
   FileText,
   FlaskConical,
   Gauge,
@@ -87,13 +87,6 @@ export const navItems: NavItem[] = [
     icon: BriefcaseBusiness
   },
   {
-    label: 'Propuestas',
-    path: '/proposals',
-    description: 'Propuestas comerciales con alcance, precio y estado.',
-    group: 'Comercial',
-    icon: FileSignature
-  },
-  {
     label: 'Contratos',
     path: '/contracts',
     description: 'Contratos con vigencia, condiciones de pago y documentos.',
@@ -141,6 +134,13 @@ export const navItems: NavItem[] = [
     description: 'Aprendizajes capturados desde proyectos, ideas y clientes.',
     group: 'Conocimiento',
     icon: GraduationCap
+  },
+  {
+    label: 'Entrenamientos',
+    path: '/trainings',
+    description: 'Cursos, talleres y certificaciones por evaluar o tomar.',
+    group: 'Conocimiento',
+    icon: BookOpenCheck
   },
   {
     label: 'Documentos',

@@ -32,6 +32,7 @@ const entityKeys = [
   'payments',
   'results',
   'learnings',
+  'trainings',
   'documents',
   'relations',
   'configuration',

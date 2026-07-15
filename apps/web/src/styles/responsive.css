@@ -114,7 +114,29 @@
   }
 
   .entity-search {
+    flex: 0 0 auto;
     width: 100%;
+    max-width: none;
+  }
+
+  .entity-filter-toggle,
+  .entity-view-toggle,
+  .entity-count {
+    align-self: flex-start;
+  }
+
+  .entity-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .entity-filter-panel {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .entity-filter-footer {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .entity-form-grid {

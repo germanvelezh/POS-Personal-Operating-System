@@ -6,6 +6,7 @@ import type { NavItem } from '../app/navigation';
 import type { ConversionActionConfig } from '../components/entity/actions';
 import { CloseProjectDialog } from '../components/entity/CloseProjectDialog';
 import { EntityDetailCard } from '../components/entity/EntityDetailCard';
+import { EntityFilters } from '../components/entity/EntityFilters';
 import { PipelineBoard } from '../components/entity/PipelineBoard';
 import { ProjectTaskBoard } from '../components/entity/ProjectTaskBoard';
 import { SelectProjectDialog } from '../components/entity/SelectProjectDialog';
@@ -23,6 +24,16 @@ import {
   relationConfigs,
   relationLoadKeys
 } from '../entities/configs';
+import {
+  activeFilterCount,
+  applyEntityFilters,
+  dateFilterFields,
+  emptyEntityFilters,
+  facetFilterFields,
+  relationFilterDefinitions,
+  relationFilterOptions,
+  type RelationRecordMap
+} from '../entities/filtering';
 import {
   archiveStates,
   entityEmptyCopy,
@@ -77,6 +88,9 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [relationTitles, setRelationTitles] = useState<
     Partial<Record<RelationKey, Record<string, string>>>
   >({});
+  const [filterRelationRecords, setFilterRelationRecords] = useState<RelationRecordMap>({});
+  const [filters, setFilters] = useState(emptyEntityFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [relatedRecords, setRelatedRecords] = useState<RelatedRecords>({});
   const [relatedLoading, setRelatedLoading] = useState(false);
   const [workspaceAction, setWorkspaceAction] = useState<WorkspaceAction | null>(null);
@@ -85,7 +99,6 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   const [pendingConversion, setPendingConversion] = useState<ConversionActionConfig | null>(null);
   const [closingProject, setClosingProject] = useState<string | null>(null);
   const [relatedRefresh, setRelatedRefresh] = useState(0);
-  const [clientFilter, setClientFilter] = useState('');
   const [viewMode, setViewMode] = useState<'board' | 'pipeline' | 'table'>('table');
   const [guideVisible, setGuideVisible] = useState(true);
   const [taskUndo, setTaskUndo] = useState<{
@@ -118,25 +131,70 @@ export function EntityPage({ entity, route }: EntityPageProps) {
       ),
     [config]
   );
+  const relationDefinitions = useMemo(() => relationFilterDefinitions(config), [config]);
+  const relationKeysToLoad = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...relationKeys,
+          ...relationDefinitions.map((definition) => definition.key),
+          ...(relationDefinitions.some((definition) => definition.viaProject)
+            ? (['projects'] as RelationKey[])
+            : [])
+        ])
+      ),
+    [relationDefinitions, relationKeys]
+  );
+  const dateFields = useMemo(() => dateFilterFields(config), [config]);
+  const facetFields = useMemo(() => facetFilterFields(config), [config]);
+  const filterCount = activeFilterCount(filters);
   const activeStatus = config.views.find((view) => view.label === activeView)?.status;
   const filteredRecords = useMemo(() => {
     const base = filterRecords(records, config, search, activeStatus);
 
-    return clientFilter
-      ? base.filter((record) => String(record.cliente_id ?? '') === clientFilter)
-      : base;
-  }, [activeStatus, clientFilter, config, records, search]);
-  const clientFilterOptions = relationOptions.clients ?? [];
-  const showClientFilter = entity !== 'clients' && relationKeys.includes('clients');
+    return applyEntityFilters({
+      config,
+      dateFields,
+      filters,
+      records: base,
+      relationDefinitions,
+      relationRecords: filterRelationRecords
+    });
+  }, [
+    activeStatus,
+    config,
+    dateFields,
+    filterRelationRecords,
+    filters,
+    records,
+    relationDefinitions,
+    search
+  ]);
+  const relationControls = useMemo(
+    () =>
+      relationDefinitions.map((definition) => ({
+        ...definition,
+        options: relationFilterOptions(definition.key, filterRelationRecords[definition.key] ?? [])
+      })),
+    [filterRelationRecords, relationDefinitions]
+  );
+  const hasContextFilters =
+    relationControls.length > 0 || facetFields.length > 0 || dateFields.length > 0;
   const showPipelineToggle = entity === 'opportunities';
   const showTaskBoardToggle = entity === 'tasks';
-  const selectedRecord = useMemo(
-    () =>
-      records.find((record) => recordId(record, config) === selectedId) ??
-      filteredRecords[0] ??
-      null,
-    [config, filteredRecords, records, selectedId]
-  );
+  const selectedRecord = useMemo(() => {
+    const explicitRecord = records.find((record) => recordId(record, config) === selectedId);
+
+    if (routeRecordId && explicitRecord) return explicitRecord;
+    if (
+      explicitRecord &&
+      filteredRecords.some((record) => recordId(record, config) === selectedId)
+    ) {
+      return explicitRecord;
+    }
+
+    return filteredRecords[0] ?? null;
+  }, [config, filteredRecords, records, routeRecordId, selectedId]);
   const currentSelectedId = selectedRecord ? recordId(selectedRecord, config) : null;
   const isFocusedRecord = Boolean(
     routeRecordId && selectedRecord && currentSelectedId === routeRecordId && !formMode
@@ -180,8 +238,9 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   useEffect(() => {
     setRelationOptions({});
     setRelationTitles({});
+    setFilterRelationRecords({});
 
-    if (relationKeys.length === 0) {
+    if (relationKeysToLoad.length === 0) {
       return;
     }
 
@@ -190,21 +249,29 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     async function loadRelationOptions() {
       try {
         const entries = await Promise.all(
-          relationKeys.map(async (relation) => {
+          relationKeysToLoad.map(async (relation) => {
             const relationConfig = relationConfigs[relation];
             const relationRecords = await fetchEntityRecords(relationConfig.entity);
 
             return [
               relation,
               buildRelationOptions(relation, relationRecords),
-              buildRelationTitleMap(relation, relationRecords)
+              buildRelationTitleMap(relation, relationRecords),
+              relationRecords
             ] as const;
           })
         );
 
         if (!cancelled) {
-          setRelationOptions(Object.fromEntries(entries.map(([relation, options]) => [relation, options])));
-          setRelationTitles(Object.fromEntries(entries.map(([relation, , titles]) => [relation, titles])));
+          setRelationOptions(
+            Object.fromEntries(entries.map(([relation, options]) => [relation, options]))
+          );
+          setRelationTitles(
+            Object.fromEntries(entries.map(([relation, , titles]) => [relation, titles]))
+          );
+          setFilterRelationRecords(
+            Object.fromEntries(entries.map(([relation, , , records]) => [relation, records]))
+          );
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -222,7 +289,12 @@ export function EntityPage({ entity, route }: EntityPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [relationKeys]);
+  }, [relationKeysToLoad]);
+
+  useEffect(() => {
+    setFilters(emptyEntityFilters());
+    setFiltersOpen(false);
+  }, [entity]);
 
   useEffect(() => {
     setSelectedId(routeRecordId ?? null);
@@ -582,7 +654,7 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   }
 
   function resolveClientLabel(clientId: string) {
-    return clientFilterOptions.find((option) => option.value === clientId)?.label ?? '';
+    return relationOptions.clients?.find((option) => option.value === clientId)?.label ?? '';
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -712,21 +784,18 @@ export function EntityPage({ entity, route }: EntityPageProps) {
             value={search}
           />
         </label>
-        {showClientFilter ? (
-          <label className="entity-client-filter">
-            <span className="visually-hidden">Filtrar por cliente</span>
-            <select
-              onChange={(event) => setClientFilter(event.target.value)}
-              value={clientFilter}
-            >
-              <option value="">Todos los clientes</option>
-              {clientFilterOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        {hasContextFilters ? (
+          <EntityFilters
+            activeCount={filterCount}
+            dateFields={dateFields}
+            facetFields={facetFields}
+            filters={filters}
+            onChange={setFilters}
+            onClear={() => setFilters(emptyEntityFilters())}
+            onToggle={() => setFiltersOpen((current) => !current)}
+            open={filtersOpen}
+            relationControls={relationControls}
+          />
         ) : null}
         {showPipelineToggle || showTaskBoardToggle ? (
           <div className="entity-view-toggle" role="group" aria-label="Modo de vista">

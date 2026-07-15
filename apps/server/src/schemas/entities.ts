@@ -372,6 +372,21 @@ export const taskSchema = z.object({
   ...timestampFields
 });
 
+export const actionSchema = z.object({
+  accion_id: requiredText,
+  titulo: requiredText,
+  entidad_tipo: requiredText,
+  entidad_id: requiredText,
+  estado: z.enum(['pendiente', 'completada', 'cancelada']),
+  prioridad: z.enum(['baja', 'media', 'alta', 'critica']),
+  fecha: optionalText,
+  hora: optionalText,
+  recordatorio: optionalText,
+  recurrencia: z.enum(['ninguna', 'diaria', 'semanal', 'mensual', 'anual']),
+  notas: optionalText,
+  ...timestampFields
+});
+
 export const invoiceSchema = z.object({
   factura_id: requiredText,
   cliente_id: requiredText,
@@ -505,6 +520,7 @@ export const activityLogSchema = z.object({
 });
 
 export const entitySchemas = {
+  actions: actionSchema,
   activityLog: activityLogSchema,
   clients: clientSchema,
   configuration: configurationSchema,
@@ -542,6 +558,13 @@ export type EntityConfig<TKey extends EntityKey = EntityKey> = {
 };
 
 export const entityConfigs = {
+  actions: {
+    deletedStates: ['cancelada'],
+    deletePatch: { estado: 'cancelada' },
+    idField: 'accion_id',
+    idPrefix: 'ACC',
+    sheetName: 'Acciones'
+  },
   clients: {
     deletedStates: ['inactivo'],
     deletePatch: { estado: 'inactivo' },

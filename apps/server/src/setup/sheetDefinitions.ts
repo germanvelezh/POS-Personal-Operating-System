@@ -270,6 +270,24 @@ export const SHEET_DEFINITIONS: SheetDefinition[] = [
     ]
   },
   {
+    name: 'Acciones',
+    headers: [
+      'accion_id',
+      'titulo',
+      'entidad_tipo',
+      'entidad_id',
+      'estado',
+      'prioridad',
+      'fecha',
+      'hora',
+      'recordatorio',
+      'recurrencia',
+      'notas',
+      'fecha_creacion',
+      'fecha_actualizacion'
+    ]
+  },
+  {
     name: 'Facturas',
     headers: [
       'factura_id',

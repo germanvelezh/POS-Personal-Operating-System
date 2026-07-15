@@ -8,9 +8,9 @@ import {
 describe('task actions', () => {
   it('round-trips several dated actions and derives the first pending action', () => {
     const actions = [
-      { completed: true, dueDate: '2026-07-15', id: 'a1', title: 'Revisar alcance' },
-      { completed: false, dueDate: '2026-07-16', id: 'a2', title: 'Enviar propuesta' },
-      { completed: false, dueDate: '', id: 'a3', title: 'Agendar seguimiento' }
+      { ...createTaskAction('Revisar alcance', '2026-07-15'), completed: true, id: 'a1' },
+      { ...createTaskAction('Enviar propuesta', '2026-07-16'), id: 'a2' },
+      { ...createTaskAction('Agendar seguimiento', ''), id: 'a3' }
     ];
 
     expect(parseTaskActions(serializeTaskActions(actions))).toEqual(actions);

@@ -1,4 +1,4 @@
-import { CalendarDays, Check, Circle, Plus, Trash2 } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, Circle, Clock3, Plus, Repeat2, Trash2 } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 
 import type { EntityRecord } from '../../services/entities';
@@ -22,6 +22,12 @@ export function TaskActionList({
   const [actions, setActions] = useState<TaskAction[]>(() => parseTaskActions(record.checklist));
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [dueTime, setDueTime] = useState('');
+  const [reminder, setReminder] = useState('');
+  const [recurrence, setRecurrence] = useState<TaskAction['recurrence']>('ninguna');
+  const [priority, setPriority] = useState<TaskAction['priority']>('media');
+  const [notes, setNotes] = useState('');
+  const [advanced, setAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,9 +59,20 @@ export function TaskActionList({
       return;
     }
 
-    if (await persist([...actions, createTaskAction(title, dueDate)])) {
+    if (
+      await persist([
+        ...actions,
+        createTaskAction(title, dueDate, { dueTime, notes, priority, recurrence, reminder })
+      ])
+    ) {
       setTitle('');
       setDueDate('');
+      setDueTime('');
+      setReminder('');
+      setRecurrence('ninguna');
+      setPriority('media');
+      setNotes('');
+      setAdvanced(false);
     }
   }
 
@@ -87,10 +104,58 @@ export function TaskActionList({
             value={dueDate}
           />
         </label>
+        <label>
+          <span>Hora</span>
+          <input
+            onChange={(event) => setDueTime(event.target.value)}
+            type="time"
+            value={dueTime}
+          />
+        </label>
         <button className="button button-secondary" disabled={saving || !title.trim()} type="submit">
           <Plus aria-hidden="true" size={14} />
           Agregar
         </button>
+        <button
+          aria-expanded={advanced}
+          className="record-action-more"
+          onClick={() => setAdvanced((current) => !current)}
+          type="button"
+        >
+          Más opciones
+          <ChevronDown aria-hidden="true" className={advanced ? 'rotate-180' : ''} size={14} />
+        </button>
+        {advanced ? (
+          <div className="record-action-advanced">
+            <label>
+              <span>Prioridad</span>
+              <select onChange={(event) => setPriority(event.target.value as TaskAction['priority'])} value={priority}>
+                <option value="baja">Baja</option>
+                <option value="media">Media</option>
+                <option value="alta">Alta</option>
+                <option value="critica">Crítica</option>
+              </select>
+            </label>
+            <label>
+              <span>Repetición</span>
+              <select onChange={(event) => setRecurrence(event.target.value as TaskAction['recurrence'])} value={recurrence}>
+                <option value="ninguna">No se repite</option>
+                <option value="diaria">Diaria</option>
+                <option value="semanal">Semanal</option>
+                <option value="mensual">Mensual</option>
+                <option value="anual">Anual</option>
+              </select>
+            </label>
+            <label>
+              <span>Recordatorio</span>
+              <input onChange={(event) => setReminder(event.target.value)} type="datetime-local" value={reminder} />
+            </label>
+            <label className="record-action-notes">
+              <span>Notas</span>
+              <input onChange={(event) => setNotes(event.target.value)} value={notes} />
+            </label>
+          </div>
+        ) : null}
       </form>
 
       {actions.length === 0 ? (
@@ -123,6 +188,9 @@ export function TaskActionList({
                   {action.dueDate}
                 </time>
               ) : null}
+              {action.dueTime ? <time><Clock3 aria-hidden="true" size={13} />{action.dueTime}</time> : null}
+              {action.reminder ? <time><Bell aria-hidden="true" size={13} />Aviso</time> : null}
+              {action.recurrence !== 'ninguna' ? <time><Repeat2 aria-hidden="true" size={13} />{action.recurrence}</time> : null}
               <button
                 aria-label={`Eliminar ${action.title}`}
                 className="task-action-delete"

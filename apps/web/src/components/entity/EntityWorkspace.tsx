@@ -35,6 +35,7 @@ import { EntityDocumentLinks } from './EntityDocumentLinks';
 import { EntityFactGrid } from './EntityFactGrid';
 import { InlineCreateForm } from './InlineCreateForm';
 import { ProjectTaskBoard } from './ProjectTaskBoard';
+import { RecordActionList } from './RecordActionList';
 import { TaskActionList } from './TaskActionList';
 
 export function EntityWorkspace({
@@ -214,6 +215,8 @@ export function EntityWorkspace({
       {entity === 'tasks' ? (
         <TaskActionList onUpdate={onUpdateRecord} record={record} saving={saving} />
       ) : null}
+
+      <RecordActionList entity={entity} parentId={currentId} />
 
       <EntityFactGrid config={config} record={record} relatedRecords={relatedRecords} />
       <EntityDocumentLinks links={documentLinks} />

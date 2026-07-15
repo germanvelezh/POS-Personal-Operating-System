@@ -63,6 +63,18 @@
   gap: 10px;
 }
 
+.task-status-select select {
+  max-width: 132px;
+  min-height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-soft);
+  padding: 0 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
 .connection-complete-button {
   display: inline-flex;
   align-items: center;
@@ -113,6 +125,156 @@
   padding: 13px;
 }
 
+.record-actions {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 14px;
+}
+
+.record-actions-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.record-actions-header h3,
+.record-actions-header p,
+.record-action-content p {
+  margin: 0;
+}
+
+.record-actions-header h3 {
+  font-size: 1rem;
+}
+
+.record-actions-header p {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.record-action-form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 150px 120px auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.record-action-form label,
+.record-action-advanced label {
+  display: grid;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 740;
+}
+
+.record-action-form input,
+.record-action-form select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--text);
+  padding: 0 10px;
+}
+
+.record-action-more {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  width: fit-content;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  padding: 3px 0;
+  font-size: 0.8rem;
+  font-weight: 740;
+}
+
+.rotate-180 {
+  transform: rotate(180deg);
+}
+
+.record-action-advanced {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.record-action-notes {
+  grid-column: 1 / -1;
+}
+
+.record-action-list {
+  display: grid;
+  gap: 6px;
+}
+
+.record-action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+}
+
+.record-action-content {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.record-action-content > strong {
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.record-action-content > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.record-action-content > div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 680;
+}
+
+.record-action-content p,
+.record-actions-state {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.record-actions-state {
+  margin: 0;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+}
+
+.record-action-complete .record-action-content > strong {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
 .task-actions-header {
   display: flex;
   align-items: flex-start;
@@ -140,7 +302,7 @@
 
 .task-action-form {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) 150px auto;
+  grid-template-columns: minmax(180px, 1fr) 150px 110px auto;
   align-items: end;
   gap: 8px;
 }
@@ -154,6 +316,7 @@
 }
 
 .task-action-form input,
+.task-action-form select,
 .inline-create-fields select {
   width: 100%;
   height: 38px;
@@ -220,8 +383,14 @@
 }
 
 @media (max-width: 720px) {
-  .task-action-form {
+  .task-action-form,
+  .record-action-form,
+  .record-action-advanced {
     grid-template-columns: 1fr;
+  }
+
+  .record-action-notes {
+    grid-column: auto;
   }
 }
 

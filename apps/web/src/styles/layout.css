@@ -4,6 +4,29 @@
   grid-template-columns: 272px minmax(0, 1fr);
 }
 
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  transform: translateY(-150%);
+  border-radius: 8px;
+  background: var(--text);
+  color: #fff;
+  padding: 10px 14px;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.mobile-menu-button,
+.mobile-bottom-nav,
+.mobile-nav-scrim {
+  display: none;
+}
+
 .sidebar {
   position: sticky;
   top: 0;
@@ -286,4 +309,3 @@
 .connection-state-danger i {
   background: var(--red);
 }
-

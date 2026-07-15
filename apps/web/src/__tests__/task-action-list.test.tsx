@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import { TaskActionList } from '../components/entity/TaskActionList';
-import { parseTaskActions, serializeTaskActions } from '../components/entity/taskActions';
+import { createTaskAction, parseTaskActions, serializeTaskActions } from '../components/entity/taskActions';
 
 describe('TaskActionList', () => {
   it('adds several dated actions and keeps the first pending one as the next action', async () => {
@@ -33,8 +33,8 @@ describe('TaskActionList', () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn(async (_patch: Record<string, unknown>) => undefined);
     const checklist = serializeTaskActions([
-      { completed: false, dueDate: '2026-07-20', id: 'a1', title: 'Llamar al cliente' },
-      { completed: false, dueDate: '', id: 'a2', title: 'Enviar propuesta' }
+      { ...createTaskAction('Llamar al cliente', '2026-07-20'), id: 'a1' },
+      { ...createTaskAction('Enviar propuesta', ''), id: 'a2' }
     ]);
 
     render(<TaskActionList onUpdate={onUpdate} record={{ checklist }} saving={false} />);

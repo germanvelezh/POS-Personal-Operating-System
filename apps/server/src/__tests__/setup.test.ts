@@ -67,6 +67,7 @@ describe('Startup OS setup model', () => {
       'Proyectos',
       'Hitos',
       'Tareas',
+      'Acciones',
       'Facturas',
       'Pagos',
       'Resultados',

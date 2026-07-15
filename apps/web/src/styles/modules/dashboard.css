@@ -5,6 +5,40 @@
   margin-bottom: 14px;
 }
 
+.dashboard-data-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(217, 119, 6, 0.22);
+  border-radius: 10px;
+  background: var(--amber-soft);
+  padding: 14px 16px;
+}
+
+.dashboard-data-state > div {
+  display: grid;
+  gap: 3px;
+}
+
+.dashboard-data-state strong {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.dashboard-data-state span {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 680px) {
+  .dashboard-data-state {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 .metric-card,
 .panel {
   border: 1px solid var(--border);
@@ -780,4 +814,3 @@
   background: var(--blue-soft);
   color: var(--blue);
 }
-

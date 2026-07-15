@@ -147,6 +147,8 @@ function filterRecords(
   const config = entityRouteConfigs[entity];
   const search = normalizeText(singleQueryValue(query.search));
   const status = singleQueryValue(query.status);
+  const parentType = normalizeText(singleQueryValue(query.parentType));
+  const parentId = normalizeText(singleQueryValue(query.parentId));
 
   return records.filter((record) => {
     const matchesStatus =
@@ -154,8 +156,12 @@ function filterRecords(
     const matchesSearch =
       !search ||
       config.searchFields.some((field) => normalizeText(record[field]).includes(search));
+    const matchesParent =
+      entity !== 'actions' ||
+      ((!parentType || normalizeText(record.entidad_tipo) === parentType) &&
+        (!parentId || normalizeText(record.entidad_id) === parentId));
 
-    return matchesStatus && matchesSearch;
+    return matchesStatus && matchesSearch && matchesParent;
   });
 }
 

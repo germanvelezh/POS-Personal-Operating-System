@@ -1,6 +1,7 @@
 import type { EntityKey } from '../schemas/entities.js';
 
 export type EntityRouteKey =
+  | 'actions'
   | 'clients'
   | 'contacts'
   | 'contracts'
@@ -33,6 +34,19 @@ export type EntityRouteConfig = {
 };
 
 export const entityRouteConfigs: Record<EntityRouteKey, EntityRouteConfig> = {
+  actions: {
+    defaults: {
+      estado: 'pendiente',
+      prioridad: 'media',
+      recurrencia: 'ninguna'
+    },
+    idField: 'accion_id',
+    repositoryKey: 'actions',
+    requiredCreateFields: ['titulo', 'entidad_tipo', 'entidad_id'],
+    searchFields: ['titulo', 'entidad_tipo', 'entidad_id', 'notas'],
+    statusField: 'estado',
+    titleField: 'titulo'
+  },
   clients: {
     defaults: {
       estado: 'prospecto',

@@ -10,6 +10,7 @@ import {
 } from '../../services/googleAuth';
 import { QuickCreateModal } from '../quick-create/QuickCreateModal';
 import { CommandPalette } from './CommandPalette';
+import { MobileBottomNav } from './MobileBottomNav';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -26,6 +27,7 @@ export type AppOutletContext = {
 export function AppLayout() {
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [googleStatus, setGoogleStatus] = useState(defaultGoogleAuthStatus);
   const [googleStatusLoading, setGoogleStatusLoading] = useState(true);
   const [setupPending, setSetupPending] = useState(false);
@@ -62,6 +64,12 @@ export function AppLayout() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  useEffect(() => {
+    document.body.classList.toggle('mobile-menu-visible', mobileMenuOpen);
+
+    return () => document.body.classList.remove('mobile-menu-visible');
+  }, [mobileMenuOpen]);
+
   const initializeSystem = useCallback(async () => {
     setSetupPending(true);
     setSetupError(null);
@@ -82,17 +90,28 @@ export function AppLayout() {
 
   return (
     <div className="app-shell">
-      <Sidebar googleStatus={googleStatus} googleStatusLoading={googleStatusLoading} />
+      <a className="skip-link" href="#main-content">Saltar al contenido</a>
+      <button
+        aria-label="Cerrar menú"
+        className={mobileMenuOpen ? 'mobile-nav-scrim mobile-nav-scrim-visible' : 'mobile-nav-scrim'}
+        onClick={() => setMobileMenuOpen(false)}
+        type="button"
+      />
+      <Sidebar
+        mobileOpen={mobileMenuOpen}
+        onNavigate={() => setMobileMenuOpen(false)}
+      />
       <div className="app-main">
         <Topbar
           googleStatus={googleStatus}
           googleStatusLoading={googleStatusLoading}
           onInitializeSystem={initializeSystem}
           onOpenSearch={() => setPaletteOpen(true)}
+          onOpenMenu={() => setMobileMenuOpen(true)}
           onQuickCreate={() => setQuickCreateOpen(true)}
           setupPending={setupPending}
         />
-        <main className="page-frame">
+        <main className="page-frame" id="main-content" tabIndex={-1}>
           <Outlet
             context={{
               googleStatus,
@@ -111,6 +130,7 @@ export function AppLayout() {
         onClose={() => setQuickCreateOpen(false)}
       />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <MobileBottomNav onMore={() => setMobileMenuOpen(true)} />
     </div>
   );
 }

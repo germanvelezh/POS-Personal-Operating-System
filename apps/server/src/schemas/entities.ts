@@ -462,6 +462,12 @@ export const trainingSchema = z.object({
   fecha_objetivo: optionalText,
   url: optionalText,
   notas: optionalText,
+  proyecto_id: optionalText,
+  objetivo_relacionado: optionalText,
+  duracion_horas: optionalNumber,
+  beneficio_esperado: optionalText,
+  aplicacion: optionalText,
+  accion_seguimiento: optionalText,
   ...timestampFields
 });
 

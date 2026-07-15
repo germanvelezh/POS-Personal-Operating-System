@@ -96,6 +96,39 @@ export function EntityFormPanel({
   routeLabel: string;
   saving: boolean;
 }) {
+  const firstGroup = config.fields.find((field) => field.group)?.group;
+  const essentialFields = config.fields.filter(
+    (field, index) => field.required || (firstGroup ? field.group === firstGroup : index < 4)
+  );
+  const essentialNames = new Set(essentialFields.map((field) => field.name));
+  const advancedFields = config.fields.filter((field) => !essentialNames.has(field.name));
+
+  function renderFields(fields: FieldConfig[]) {
+    return fields.map((field, index) => {
+      const previousGroup = fields[index - 1]?.group;
+      const showGroupLabel = Boolean(field.group) && field.group !== previousGroup;
+      const dynamicRelation = field.relationBy?.map[formValues[field.relationBy.sourceField] ?? ''];
+
+      return (
+        <Fragment key={field.name}>
+          {showGroupLabel ? <p className="entity-form-group-label">{field.group}</p> : null}
+          <EntityField
+            field={field}
+            onChange={onFieldChange}
+            options={
+              field.relation
+                ? relationOptions[field.relation]
+                : dynamicRelation
+                  ? relationOptions[dynamicRelation]
+                  : undefined
+            }
+            value={formValues[field.name] ?? ''}
+          />
+        </Fragment>
+      );
+    });
+  }
+
   return (
     <form className="entity-form" onSubmit={onSubmit}>
       <div className="panel-header">
@@ -114,32 +147,15 @@ export function EntityFormPanel({
       </div>
 
       <div className="entity-form-grid">
-        {config.fields.map((field, index) => {
-          const previousGroup = config.fields[index - 1]?.group;
-          const showGroupLabel = Boolean(field.group) && field.group !== previousGroup;
-          const dynamicRelation = field.relationBy?.map[formValues[field.relationBy.sourceField] ?? ''];
-
-          return (
-            <Fragment key={field.name}>
-              {showGroupLabel ? (
-                <p className="entity-form-group-label">{field.group}</p>
-              ) : null}
-              <EntityField
-                field={field}
-                onChange={onFieldChange}
-                options={
-                  field.relation
-                    ? relationOptions[field.relation]
-                    : dynamicRelation
-                      ? relationOptions[dynamicRelation]
-                      : undefined
-                }
-                value={formValues[field.name] ?? ''}
-              />
-            </Fragment>
-          );
-        })}
+        {renderFields(essentialFields)}
       </div>
+
+      {advancedFields.length > 0 ? (
+        <details className="entity-form-advanced" open={formMode === 'edit'}>
+          <summary>Más información</summary>
+          <div className="entity-form-grid">{renderFields(advancedFields)}</div>
+        </details>
+      ) : null}
 
       <div className="entity-form-actions">
         <button className="button button-secondary" onClick={onClose} type="button">

@@ -239,7 +239,7 @@ export const entityRouteConfigs: Record<EntityRouteKey, EntityRouteConfig> = {
     idField: 'entrenamiento_id',
     repositoryKey: 'trainings',
     requiredCreateFields: ['titulo'],
-    searchFields: ['titulo', 'objetivo', 'resultado_esperado', 'proveedor', 'notas'],
+    searchFields: ['titulo', 'objetivo', 'resultado_esperado', 'proveedor', 'notas', 'objetivo_relacionado', 'aplicacion'],
     statusField: 'estado',
     titleField: 'titulo'
   },

@@ -62,18 +62,36 @@ describe('Startup OS Personal shell', () => {
   });
 
   it('renders the executive cockpit navigation and setup actions', async () => {
+    const user = userEvent.setup();
     render(<App />);
 
     expect((await screen.findAllByText('Google no conectado')).length).toBeGreaterThan(0);
     expect(screen.getByText('Startup OS Personal')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Dashboard/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Clientes/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ideas/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Hoy$/i }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Trabajo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CRM' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descubrimiento' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finanzas' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Más' }).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Trabajo' }));
     expect(screen.getByRole('link', { name: /Proyectos/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Tareas/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'CRM' }));
+    expect(screen.getByRole('link', { name: /Clientes/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Oportunidades/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Facturas/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Descubrimiento' }));
+    expect(screen.getByRole('link', { name: /Ideas/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Investigaciones/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Finanzas' }));
+    expect(screen.getByRole('link', { name: /Facturas/i })).toBeInTheDocument();
+
+    const moreButtons = screen.getAllByRole('button', { name: 'Más' });
+    expect(moreButtons.length).toBeGreaterThan(0);
+    await user.click(moreButtons[0]!);
     expect(screen.getByRole('link', { name: /Entrenamientos/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Propuestas$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Documentos/i })).toBeInTheDocument();
@@ -82,7 +100,7 @@ describe('Startup OS Personal shell', () => {
     expect(screen.getAllByRole('link', { name: /Conectar Google/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Inicializar sistema/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Hoy$/i })).toBeInTheDocument();
-    expect(screen.getByText(/Tareas críticas/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Tareas críticas/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Funnel abierto/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Agenda de hoy/i)).toBeInTheDocument();
     expect(screen.getByText(/Siguientes acciones/i)).toBeInTheDocument();
@@ -1048,7 +1066,7 @@ describe('Startup OS Personal shell', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('Llamar al cliente')).toBeInTheDocument();
+    expect((await screen.findAllByText('Llamar al cliente')).length).toBeGreaterThan(0);
     expect(screen.getByText('Proyecto rojo')).toBeInTheDocument();
     expect(screen.getByText('45%')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Progreso 45%' })).toBeInTheDocument();

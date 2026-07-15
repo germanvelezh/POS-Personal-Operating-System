@@ -32,6 +32,115 @@
   font-size: 0.82rem;
 }
 
+.operating-focus {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.focus-panel {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 14px;
+  box-shadow: var(--shadow-soft);
+}
+
+.focus-panel-primary {
+  border-color: rgba(10, 102, 216, 0.22);
+  background: linear-gradient(180deg, #fff 0%, #f7fbff 100%);
+}
+
+.focus-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.focus-panel-header h2,
+.focus-panel-header p,
+.focus-empty {
+  margin: 0;
+}
+
+.focus-panel-header h2 {
+  font-size: 1rem;
+}
+
+.focus-panel-header p,
+.focus-empty {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.focus-list,
+.weekly-review-list {
+  display: grid;
+  gap: 5px;
+}
+
+.focus-list button {
+  display: grid;
+  min-height: 42px;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.focus-list button > span {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 0.72rem;
+  font-weight: 780;
+}
+
+.focus-list strong {
+  overflow: hidden;
+  font-size: 0.84rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-list small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.weekly-review-list label {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
+.weekly-review-list label span {
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .operating-focus {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 680px) {
   .dashboard-data-state {
     align-items: stretch;

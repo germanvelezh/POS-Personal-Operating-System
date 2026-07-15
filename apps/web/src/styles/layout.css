@@ -130,6 +130,54 @@
   background: var(--surface-strong);
 }
 
+.nav-section {
+  display: grid;
+  gap: 3px;
+}
+
+.nav-section-button {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.nav-section-button:hover,
+.nav-section-button-open {
+  background: var(--surface-strong);
+}
+
+.nav-section-button span {
+  flex: 1;
+  font-size: 0.91rem;
+  font-weight: 680;
+}
+
+.nav-section-chevron {
+  color: var(--text-muted);
+  transition: transform 160ms ease;
+}
+
+.nav-section-button-open .nav-section-chevron {
+  transform: rotate(180deg);
+}
+
+.nav-section-links {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+}
+
+.nav-section-links .nav-link {
+  min-height: 38px;
+}
+
 .nav-link-active {
   background: linear-gradient(180deg, #ffffff 0%, #f3f7fc 100%);
   color: var(--text);

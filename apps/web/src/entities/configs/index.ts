@@ -1199,9 +1199,15 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { group: 'Intención', label: '¿Qué quiero aprender?', name: 'objetivo', required: true, type: 'textarea' },
       { group: 'Intención', label: 'Resultado esperado', name: 'resultado_esperado', type: 'textarea' },
       { group: 'Plan', label: 'Proveedor', name: 'proveedor' },
+      { group: 'Plan', label: 'Proyecto relacionado', name: 'proyecto_id', relation: 'projects', type: 'select' },
+      { group: 'Plan', label: 'Objetivo relacionado', name: 'objetivo_relacionado' },
       { group: 'Plan', label: 'Costo', name: 'costo', type: 'number' },
+      { group: 'Plan', label: 'Duración estimada (horas)', name: 'duracion_horas', type: 'number' },
       { group: 'Plan', label: 'Fecha objetivo', name: 'fecha_objetivo', type: 'date' },
       { group: 'Plan', label: 'Enlace', name: 'url', type: 'url' },
+      { group: 'Seguimiento', label: 'Beneficio esperado', name: 'beneficio_esperado', type: 'textarea' },
+      { group: 'Seguimiento', label: 'Cómo se aplicó', name: 'aplicacion', type: 'textarea' },
+      { group: 'Seguimiento', label: 'Acción de seguimiento', name: 'accion_seguimiento' },
       { group: 'Seguimiento', label: 'Notas', name: 'notas', type: 'textarea' }
     ],
     guide: {
@@ -1241,15 +1247,15 @@ export const relationLoadKeys: Record<EntityKey, EntityKey[]> = {
   invoices: ['clients', 'projects', 'opportunities', 'payments'],
   learnings: ['clients', 'ideas', 'opportunities', 'projects', 'research'],
   milestones: ['projects'],
-  needs: ['clients', 'projects'],
-  opportunities: ['clients', 'projects', 'ideas', 'invoices', 'proposals', 'validations'],
+  needs: ['clients', 'projects', 'research'],
+  opportunities: ['clients', 'projects', 'ideas', 'invoices', 'proposals', 'research', 'validations'],
   payments: ['clients', 'invoices'],
   projects: ['clients', 'tasks', 'ideas', 'opportunities', 'invoices', 'milestones', 'needs', 'research', 'validations'],
   proposals: ['clients', 'opportunities'],
   research: ['clients', 'ideas', 'projects', 'opportunities', 'needs', 'validations'],
   results: ['clients', 'projects'],
   tasks: ['projects', 'clients'],
-  trainings: [],
+  trainings: ['projects'],
   validations: ['ideas', 'research', 'opportunities', 'projects']
 };
 

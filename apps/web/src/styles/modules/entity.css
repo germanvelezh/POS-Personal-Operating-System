@@ -295,9 +295,33 @@
 }
 
 .entity-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  margin: 0 -2px -2px;
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.96);
+  padding: 12px 2px 2px;
+  backdrop-filter: blur(12px);
+}
+
+.entity-form-advanced {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.entity-form-advanced > summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 760;
+}
+
+.entity-form-advanced[open] > summary {
+  margin-bottom: 12px;
 }
 
 .entity-detail {

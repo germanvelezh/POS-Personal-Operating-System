@@ -10,6 +10,8 @@
   .brand-block div:last-child,
   .nav-group-label,
   .nav-link span,
+  .nav-section-button span,
+  .nav-section-chevron,
   .sidebar-google-card,
   .sidebar-footer div,
   .sidebar-footer-chevron {
@@ -18,6 +20,15 @@
 
   .nav-link {
     justify-content: center;
+  }
+
+  .nav-section-button {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .nav-section-links {
+    padding-left: 0;
   }
 
   .sidebar-footer {
@@ -175,6 +186,8 @@
 
   .brand-block div:last-child,
   .nav-link span,
+  .nav-section-button span,
+  .nav-section-chevron,
   .sidebar-footer div,
   .sidebar-footer-chevron {
     display: block;
@@ -190,6 +203,11 @@
 
   .nav-link {
     justify-content: flex-start;
+  }
+
+  .nav-section-button {
+    justify-content: flex-start;
+    padding: 0 12px;
   }
 
   .page-frame {

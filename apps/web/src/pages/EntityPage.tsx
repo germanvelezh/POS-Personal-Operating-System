@@ -216,7 +216,15 @@ export function EntityPage({ entity, route }: EntityPageProps) {
   useEffect(() => {
     if (searchParams.get('new') === '1') {
       setFormMode('create');
-      setFormValues(createInitialForm(config));
+      const nextValues = createInitialForm(config);
+      const draft = searchParams.get('draft')?.trim() ?? '';
+
+      if (draft) {
+        const draftField = config.fields.find((field) => ['titulo', 'descripcion', 'nombre'].includes(field.name));
+        if (draftField) nextValues[draftField.name] = draft;
+      }
+
+      setFormValues(nextValues);
       setSelectedId(null);
       setSearchParams({}, { replace: true });
     }

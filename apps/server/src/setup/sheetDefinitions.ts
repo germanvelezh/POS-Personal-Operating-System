@@ -373,6 +373,12 @@ export const SHEET_DEFINITIONS: SheetDefinition[] = [
       'fecha_objetivo',
       'url',
       'notas',
+      'proyecto_id',
+      'objetivo_relacionado',
+      'duracion_horas',
+      'beneficio_esperado',
+      'aplicacion',
+      'accion_seguimiento',
       'fecha_creacion',
       'fecha_actualizacion'
     ]

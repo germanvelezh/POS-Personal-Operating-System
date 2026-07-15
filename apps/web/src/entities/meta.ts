@@ -145,6 +145,7 @@ export const entityIcons: Record<EntityKey, typeof FilePlus2> = {
 export const numberFieldNames = new Set([
   'costo',
   'dinero_potencial',
+  'duracion_horas',
   'esfuerzo',
   'impacto',
   'precio',

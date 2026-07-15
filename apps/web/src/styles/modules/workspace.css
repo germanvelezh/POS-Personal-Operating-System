@@ -713,11 +713,86 @@
 
 .quick-modal {
   width: min(620px, 100%);
+  max-height: min(760px, 90vh);
+  overflow-y: auto;
   border: 1px solid rgba(226, 232, 240, 0.96);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.98);
   box-shadow: var(--shadow-float);
   padding: 18px;
+}
+
+.quick-capture {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(10, 102, 216, 0.2);
+  border-radius: 10px;
+  background: var(--blue-soft);
+  padding: 13px;
+}
+
+.quick-capture label {
+  display: grid;
+  gap: 6px;
+}
+
+.quick-capture label span {
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 760;
+}
+
+.quick-capture input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 0.92rem;
+}
+
+.quick-capture-types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.quick-capture-type {
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-weight: 720;
+}
+
+.quick-capture-type:disabled {
+  opacity: 0.5;
+}
+
+.quick-capture small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.quick-more-actions > summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 740;
+}
+
+.quick-more-actions[open] > summary {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 540px) {
+  .quick-capture-types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .modal-header {

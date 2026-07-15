@@ -19,6 +19,7 @@ import { runWorkspaceAction } from '../services/workspace';
 import type { AppOutletContext } from '../components/layout/AppLayout';
 
 import { Badge, type BadgeTone } from '../components/ui/Badge';
+import { OperatingFocus } from '../components/dashboard/OperatingFocus';
 import { MetricCard } from '../components/ui/MetricCard';
 import {
   emptyDashboard,
@@ -328,6 +329,8 @@ export function DashboardPage() {
           {error}
         </div>
       ) : null}
+
+      <OperatingFocus dashboard={dashboard} ready={dataReady} />
 
       <div className="metric-grid executive-metrics">
         {metrics.map((metric) => (

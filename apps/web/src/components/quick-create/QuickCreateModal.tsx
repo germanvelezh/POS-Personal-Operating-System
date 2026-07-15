@@ -11,6 +11,7 @@ import {
   UserRound,
   X
 } from 'lucide-react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const quickCreateActions = [
@@ -91,8 +92,24 @@ type QuickCreateModalProps = {
   onClose: () => void;
 };
 
+const captureTypes = [
+  { label: 'Tarea', tone: 'neutral', to: '/tasks?new=1' },
+  { label: 'Idea', tone: 'amber', to: '/ideas?new=1' },
+  { label: 'Necesidad', tone: 'amber', to: '/needs?new=1' },
+  { label: 'Nota', tone: 'blue', to: '/learnings?new=1' }
+];
+
 export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
   const navigate = useNavigate();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setDraft('');
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [open]);
 
   if (!open) {
     return null;
@@ -100,7 +117,13 @@ export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
 
   function openAction(to: string) {
     onClose();
-    navigate(to);
+    const separator = to.includes('?') ? '&' : '?';
+    navigate(draft.trim() ? `${to}${separator}draft=${encodeURIComponent(draft.trim())}` : to);
+  }
+
+  function handleCapture(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (draft.trim()) openAction('/tasks?new=1');
   }
 
   return (
@@ -126,28 +149,57 @@ export function QuickCreateModal({ open, onClose }: QuickCreateModalProps) {
           </button>
         </div>
 
-        <div className="quick-grid">
-          {quickCreateActions.map((action) => {
-            const Icon = action.icon;
+        <form className="quick-capture" onSubmit={handleCapture}>
+          <label>
+            <span>¿Qué necesitas capturar?</span>
+            <input
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Ej. Llamar a Laura mañana para revisar la propuesta"
+              ref={inputRef}
+              value={draft}
+            />
+          </label>
+          <div className="quick-capture-types">
+            {captureTypes.map((type) => (
+              <button
+                className={`quick-capture-type quick-action-${type.tone}`}
+                disabled={!draft.trim()}
+                key={type.label}
+                onClick={() => openAction(type.to)}
+                type="button"
+              >
+                {type.label}
+              </button>
+            ))}
+          </div>
+          <small>Enter crea una tarea. También puedes clasificarla antes de continuar.</small>
+        </form>
 
-            return (
-            <button
-              className={`quick-action quick-action-${action.tone}`}
-              key={action.label}
-              onClick={() => openAction(action.to)}
-              type="button"
-            >
-              <span className="quick-action-icon">
-                <Icon aria-hidden="true" size={18} strokeWidth={2} />
-              </span>
-              <span>
-                <strong>{action.label}</strong>
-                <small>{action.detail}</small>
-              </span>
-            </button>
-            );
-          })}
-        </div>
+        <details className="quick-more-actions">
+          <summary>Más tipos de registro</summary>
+          <div className="quick-grid">
+            {quickCreateActions.map((action) => {
+              const Icon = action.icon;
+
+              return (
+              <button
+                className={`quick-action quick-action-${action.tone}`}
+                key={action.label}
+                onClick={() => openAction(action.to)}
+                type="button"
+              >
+                <span className="quick-action-icon">
+                  <Icon aria-hidden="true" size={18} strokeWidth={2} />
+                </span>
+                <span>
+                  <strong>{action.label}</strong>
+                  <small>{action.detail}</small>
+                </span>
+              </button>
+              );
+            })}
+          </div>
+        </details>
       </section>
     </div>
   );

@@ -347,7 +347,7 @@ export function EntityWorkspace({
               submitLabel="Crear propuesta"
             />
           ) : null}
-          {activeGroup.entity === 'research' && ['ideas', 'projects'].includes(entity) ? (
+          {activeGroup.entity === 'research' && ['clients', 'ideas', 'needs', 'opportunities', 'projects'].includes(entity) ? (
             <InlineCreateForm
               fields={[
                 { label: 'Título de la investigación', name: 'titulo', required: true, type: 'text' },
@@ -369,7 +369,16 @@ export function EntityWorkspace({
                   ...values,
                   cliente_id: String(record.cliente_id ?? ''),
                   origen_id: currentId,
-                  tipo_origen: entity === 'ideas' ? 'idea' : 'proyecto'
+                  tipo_origen:
+                    entity === 'clients'
+                      ? 'cliente'
+                      : entity === 'ideas'
+                        ? 'idea'
+                        : entity === 'needs'
+                          ? 'necesidad'
+                          : entity === 'opportunities'
+                            ? 'oportunidad'
+                            : 'proyecto'
                 })
               }
               pending={saving}
@@ -380,6 +389,7 @@ export function EntityWorkspace({
             <InlineCreateForm
               fields={[
                 { label: 'Hipótesis', name: 'hipotesis', required: true, type: 'text' },
+                { label: 'Criterio de éxito', name: 'criterio_exito', required: true, type: 'text' },
                 {
                   label: 'Método',
                   name: 'metodo',

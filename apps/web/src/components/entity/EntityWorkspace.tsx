@@ -97,6 +97,17 @@ export function EntityWorkspace({
         : 'Detalle conectado';
   const status = recordStatus(record, entity);
   const nextAction = String(record.proxima_accion ?? '').trim();
+  const validationDecision = String(record.decision ?? '').trim();
+  const validationImpact =
+    validationDecision === 'continuar'
+      ? 'La evidencia permite avanzar con el registro de origen.'
+      : validationDecision === 'convertir'
+        ? 'La evidencia recomienda convertir el origen en una iniciativa ejecutable.'
+        : validationDecision === 'pausar'
+          ? 'El origen queda en pausa hasta reunir nueva evidencia.'
+          : validationDecision === 'descartar'
+            ? 'La hipótesis no justifica continuar; conserva el aprendizaje y cierra el ciclo.'
+            : 'Registra resultado y decisión para que la validación produzca una acción concreta.';
 
   useEffect(() => {
     setActiveSection(defaultSection);
@@ -209,6 +220,20 @@ export function EntityWorkspace({
           <span>Próxima acción</span>
           <strong>{nextAction}</strong>
         </div>
+      ) : null}
+
+      {entity === 'validations' ? (
+        <section className="validation-outcome" aria-label="Resultado de la validación">
+          <div>
+            <span>Decisión</span>
+            <Badge tone={validationDecision === 'descartar' ? 'danger' : validationDecision ? 'success' : 'warning'}>
+              {validationDecision ? humanize(validationDecision) : 'Pendiente'}
+            </Badge>
+          </div>
+          <strong>{validationImpact}</strong>
+          {record.criterio_exito ? <p>Criterio: {String(record.criterio_exito)}</p> : null}
+          {record.resultado ? <p>Resultado: {String(record.resultado)}</p> : null}
+        </section>
       ) : null}
 
       {entity === 'tasks' ? (

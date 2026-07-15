@@ -271,6 +271,9 @@ describe('Startup OS Personal shell', () => {
     render(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Google conectado' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Progreso de configuración' })).toBeInTheDocument();
+    expect(screen.getByText('Conecta Google')).toBeInTheDocument();
+    expect(screen.getByText('Verifica y empieza')).toBeInTheDocument();
     const initializeButton = screen.getAllByRole('button', {
       name: /Inicializar sistema/i
     })[0];
@@ -286,6 +289,7 @@ describe('Startup OS Personal shell', () => {
       })
     );
     expect((await screen.findAllByText('Sistema inicializado')).length).toBeGreaterThan(0);
+    expect(screen.getByText('Operativo')).toBeInTheDocument();
     expect(screen.getAllByText('sheet-1').length).toBeGreaterThan(0);
     expect(screen.getAllByText('folder-1').length).toBeGreaterThan(0);
   });

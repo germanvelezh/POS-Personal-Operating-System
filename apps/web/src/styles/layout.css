@@ -27,6 +27,10 @@
   display: none;
 }
 
+.topbar .mobile-menu-button {
+  display: none;
+}
+
 .sidebar {
   position: sticky;
   top: 0;

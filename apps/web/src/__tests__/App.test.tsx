@@ -936,6 +936,13 @@ describe('Startup OS Personal shell', () => {
         };
       }
 
+      if (url === '/api/clients') {
+        return {
+          ok: true,
+          json: async () => ({ entity: 'clients', records: [] })
+        };
+      }
+
       throw new Error(`Unexpected fetch URL: ${url}`);
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -970,6 +977,152 @@ describe('Startup OS Personal shell', () => {
 
     expect(within(createdTaskRow).getByText('Implementación Acme')).toBeInTheDocument();
     expect(within(createdTaskRow).queryByText('PRO-ACTIVE')).not.toBeInTheDocument();
+  });
+
+  it('shows a single action list in a task workspace', async () => {
+    const fetchMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', estado: 'activo', nombre: 'Acme' }],
+      projects: [
+        {
+          cliente_id: 'CLI-1',
+          estado: 'activo',
+          proyecto_id: 'PRO-1',
+          titulo: 'Implementación Acme'
+        }
+      ],
+      tasks: [
+        {
+          checklist: '',
+          estado: 'pendiente',
+          prioridad: 'media',
+          proyecto_id: 'PRO-1',
+          tarea_id: 'TAR-1',
+          titulo: 'Preparar kickoff'
+        }
+      ]
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/tasks/TAR-1');
+
+    render(<App />);
+
+    expect(await screen.findByText('Detalle conectado')).toBeInTheDocument();
+    expect(screen.getByLabelText('Acciones de la tarea')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Acciones' })).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.some(([input]) => String(input).startsWith('/api/actions'))
+    ).toBe(false);
+  });
+
+  it('filters tasks by derived client, project, priority and due date', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        clients: [
+          { cliente_id: 'CLI-A', estado: 'activo', nombre: 'Acme' },
+          { cliente_id: 'CLI-B', estado: 'activo', nombre: 'Beta' }
+        ],
+        projects: [
+          { cliente_id: 'CLI-A', estado: 'activo', proyecto_id: 'PRO-A1', titulo: 'Portal Acme' },
+          { cliente_id: 'CLI-A', estado: 'activo', proyecto_id: 'PRO-A2', titulo: 'Datos Acme' },
+          { cliente_id: 'CLI-B', estado: 'activo', proyecto_id: 'PRO-B1', titulo: 'Portal Beta' }
+        ],
+        tasks: [
+          {
+            estado: 'pendiente',
+            fecha_vencimiento: '2026-07-20',
+            prioridad: 'alta',
+            proyecto_id: 'PRO-A1',
+            tarea_id: 'TAR-A1',
+            titulo: 'Publicar portal Acme'
+          },
+          {
+            estado: 'pendiente',
+            fecha_vencimiento: '2026-08-01',
+            prioridad: 'media',
+            proyecto_id: 'PRO-A2',
+            tarea_id: 'TAR-A2',
+            titulo: 'Limpiar datos Acme'
+          },
+          {
+            estado: 'pendiente',
+            fecha_vencimiento: '2026-07-18',
+            prioridad: 'alta',
+            proyecto_id: 'PRO-B1',
+            tarea_id: 'TAR-B1',
+            titulo: 'Publicar portal Beta'
+          }
+        ]
+      })
+    );
+    window.history.pushState({}, '', '/tasks');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /^Filtros$/i }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Cliente' }), 'CLI-A');
+
+    expect(screen.getAllByText('Publicar portal Acme').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Limpiar datos Acme').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Publicar portal Beta')).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Proyecto' }), 'PRO-A1');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Prioridad' }), 'alta');
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-07-19' } });
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-07-21' } });
+
+    expect(screen.getAllByText('Publicar portal Acme').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Limpiar datos Acme')).not.toBeInTheDocument();
+  });
+
+  it('filters projects by client, type and execution dates', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        clients: [
+          { cliente_id: 'CLI-A', estado: 'activo', nombre: 'Acme' },
+          { cliente_id: 'CLI-B', estado: 'activo', nombre: 'Beta' }
+        ],
+        projects: [
+          {
+            cliente_id: 'CLI-A',
+            estado: 'activo',
+            fecha_fin_estimada: '2026-07-30',
+            fecha_inicio: '2026-07-01',
+            proyecto_id: 'PRO-A',
+            tipo: 'cliente',
+            titulo: 'Proyecto Acme'
+          },
+          {
+            cliente_id: 'CLI-B',
+            estado: 'activo',
+            fecha_fin_estimada: '2026-09-30',
+            fecha_inicio: '2026-08-01',
+            proyecto_id: 'PRO-B',
+            tipo: 'interno',
+            titulo: 'Proyecto Beta'
+          }
+        ]
+      })
+    );
+    window.history.pushState({}, '', '/projects');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /^Filtros$/i }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Cliente' }), 'CLI-A');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'cliente');
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Fecha a filtrar' }),
+      'fecha_fin_estimada'
+    );
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-07-01' } });
+    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-07-31' } });
+
+    expect(screen.getAllByText('Proyecto Acme').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Proyecto Beta')).not.toBeInTheDocument();
   });
 
   it('loads the executive dashboard from the dashboard API', async () => {

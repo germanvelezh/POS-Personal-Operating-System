@@ -117,6 +117,26 @@
     width: 100%;
   }
 
+  .entity-filter-toggle,
+  .entity-view-toggle,
+  .entity-count {
+    align-self: flex-start;
+  }
+
+  .entity-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .entity-filter-panel {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .entity-filter-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .entity-form-grid {
     grid-template-columns: 1fr;
   }

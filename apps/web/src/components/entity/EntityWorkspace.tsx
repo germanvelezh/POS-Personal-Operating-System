@@ -238,9 +238,9 @@ export function EntityWorkspace({
 
       {entity === 'tasks' ? (
         <TaskActionList onUpdate={onUpdateRecord} record={record} saving={saving} />
-      ) : null}
-
-      <RecordActionList entity={entity} parentId={currentId} />
+      ) : (
+        <RecordActionList entity={entity} parentId={currentId} />
+      )}
 
       {entity === 'clients' || entity === 'projects' || entity === 'opportunities' ? (
         <ActivityTimeline parentId={currentId} />

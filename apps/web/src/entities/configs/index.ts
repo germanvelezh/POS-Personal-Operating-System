@@ -301,6 +301,7 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { field: 'titulo', label: 'Proyecto' },
       { field: 'estado', label: 'Estado', tone: true },
       { field: 'semaforo', label: 'Semáforo', tone: true },
+      { field: 'fecha_fin_estimada', label: 'Fecha fin', type: 'date' },
       { field: 'proxima_accion', label: 'Próxima acción' },
       { field: 'drive_folder_url', label: 'Drive', type: 'link' }
     ],
@@ -333,8 +334,25 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
         required: true,
         type: 'select'
       },
+      {
+        label: 'Tipo',
+        name: 'tipo',
+        options: [
+          { label: 'Cliente', value: 'cliente' },
+          { label: 'Interno', value: 'interno' },
+          { label: 'Investigación', value: 'investigacion' },
+          { label: 'Producto', value: 'producto' },
+          { label: 'Comercial', value: 'comercial' },
+          { label: 'Implementación', value: 'implementacion' },
+          { label: 'Mejora', value: 'mejora' }
+        ],
+        required: true,
+        type: 'select'
+      },
       { label: 'Cliente', name: 'cliente_id', relation: 'clients', type: 'select' },
       { label: 'Responsable', name: 'responsable', required: true },
+      { label: 'Fecha inicio', name: 'fecha_inicio', type: 'date' },
+      { label: 'Fecha fin estimada', name: 'fecha_fin_estimada', type: 'date' },
       { label: 'Objetivo', name: 'objetivo', type: 'textarea' },
       { label: 'Próxima acción', name: 'proxima_accion' }
     ],
@@ -419,6 +437,7 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       { field: 'estado', label: 'Estado', tone: true },
       { field: 'valor_estimado', label: 'Valor', type: 'currency' },
       { field: 'probabilidad', label: 'Prob.', type: 'number' },
+      { field: 'fecha_cierre_esperada', label: 'Cierre', type: 'date' },
       { field: 'proxima_accion', label: 'Próxima acción' }
     ],
     defaultValues: {
@@ -439,6 +458,7 @@ export const entityPageConfigs: Record<EntityKey, EntityPageConfig> = {
       },
       { label: 'Valor estimado', name: 'valor_estimado', type: 'number' },
       { label: 'Probabilidad', name: 'probabilidad', type: 'number' },
+      { label: 'Fecha cierre esperada', name: 'fecha_cierre_esperada', type: 'date' },
       { label: 'Descripción', name: 'descripcion', type: 'textarea' },
       { label: 'Próxima acción', name: 'proxima_accion' }
     ],

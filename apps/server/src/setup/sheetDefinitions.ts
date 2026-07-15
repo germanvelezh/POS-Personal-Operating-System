@@ -117,7 +117,8 @@ export const SHEET_DEFINITIONS: SheetDefinition[] = [
       'doc_id',
       'doc_url',
       'fecha_creacion',
-      'fecha_actualizacion'
+      'fecha_actualizacion',
+      'proposito'
     ]
   },
   {
@@ -269,6 +270,24 @@ export const SHEET_DEFINITIONS: SheetDefinition[] = [
     ]
   },
   {
+    name: 'Acciones',
+    headers: [
+      'accion_id',
+      'titulo',
+      'entidad_tipo',
+      'entidad_id',
+      'estado',
+      'prioridad',
+      'fecha',
+      'hora',
+      'recordatorio',
+      'recurrencia',
+      'notas',
+      'fecha_creacion',
+      'fecha_actualizacion'
+    ]
+  },
+  {
     name: 'Facturas',
     headers: [
       'factura_id',
@@ -336,6 +355,32 @@ export const SHEET_DEFINITIONS: SheetDefinition[] = [
       'genera_nueva_idea',
       'idea_id_generada',
       'fecha'
+    ]
+  },
+  {
+    name: 'Entrenamientos',
+    headers: [
+      'entrenamiento_id',
+      'titulo',
+      'objetivo',
+      'resultado_esperado',
+      'proveedor',
+      'tipo',
+      'estado',
+      'prioridad',
+      'costo',
+      'moneda',
+      'fecha_objetivo',
+      'url',
+      'notas',
+      'proyecto_id',
+      'objetivo_relacionado',
+      'duracion_horas',
+      'beneficio_esperado',
+      'aplicacion',
+      'accion_seguimiento',
+      'fecha_creacion',
+      'fecha_actualizacion'
     ]
   },
   {

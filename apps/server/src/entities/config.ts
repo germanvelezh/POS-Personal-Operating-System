@@ -1,6 +1,8 @@
 import type { EntityKey } from '../schemas/entities.js';
 
 export type EntityRouteKey =
+  | 'actions'
+  | 'activity'
   | 'clients'
   | 'contacts'
   | 'contracts'
@@ -18,6 +20,7 @@ export type EntityRouteKey =
   | 'research'
   | 'results'
   | 'tasks'
+  | 'trainings'
   | 'validations';
 
 export type EntityRouteConfig = {
@@ -32,6 +35,27 @@ export type EntityRouteConfig = {
 };
 
 export const entityRouteConfigs: Record<EntityRouteKey, EntityRouteConfig> = {
+  actions: {
+    defaults: {
+      estado: 'pendiente',
+      prioridad: 'media',
+      recurrencia: 'ninguna'
+    },
+    idField: 'accion_id',
+    repositoryKey: 'actions',
+    requiredCreateFields: ['titulo', 'entidad_tipo', 'entidad_id'],
+    searchFields: ['titulo', 'entidad_tipo', 'entidad_id', 'notas'],
+    statusField: 'estado',
+    titleField: 'titulo'
+  },
+  activity: {
+    defaults: {},
+    idField: 'log_id',
+    repositoryKey: 'activityLog',
+    requiredCreateFields: ['accion'],
+    searchFields: ['accion', 'descripcion', 'entidad_tipo', 'entidad_id', 'usuario'],
+    titleField: 'accion'
+  },
   clients: {
     defaults: {
       estado: 'prospecto',
@@ -213,6 +237,20 @@ export const entityRouteConfigs: Record<EntityRouteKey, EntityRouteConfig> = {
     requiredCreateFields: ['origen', 'origen_id', 'descripcion'],
     searchFields: ['descripcion', 'que_funciono', 'que_no_funciono', 'recomendacion_futura'],
     titleField: 'descripcion'
+  },
+  trainings: {
+    defaults: {
+      estado: 'por_evaluar',
+      moneda: 'COP',
+      prioridad: 'media',
+      tipo: 'curso'
+    },
+    idField: 'entrenamiento_id',
+    repositoryKey: 'trainings',
+    requiredCreateFields: ['titulo'],
+    searchFields: ['titulo', 'objetivo', 'resultado_esperado', 'proveedor', 'notas', 'objetivo_relacionado', 'aplicacion'],
+    statusField: 'estado',
+    titleField: 'titulo'
   },
   documents: {
     defaults: {

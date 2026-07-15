@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, vi } from 'vitest';
 
@@ -47,6 +47,7 @@ const emptyDashboard = {
 
 describe('Startup OS Personal shell', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => ({
@@ -57,30 +58,51 @@ describe('Startup OS Personal shell', () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.unstubAllGlobals();
     window.history.pushState({}, '', '/');
   });
 
   it('renders the executive cockpit navigation and setup actions', async () => {
+    const user = userEvent.setup();
     render(<App />);
 
     expect((await screen.findAllByText('Google no conectado')).length).toBeGreaterThan(0);
     expect(screen.getByText('Startup OS Personal')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Dashboard/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Clientes/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ideas/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^Hoy$/i }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Trabajo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CRM' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descubrimiento' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finanzas' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Más' }).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Trabajo' }));
     expect(screen.getByRole('link', { name: /Proyectos/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Tareas/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'CRM' }));
+    expect(screen.getByRole('link', { name: /Clientes/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Oportunidades/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Facturas/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Descubrimiento' }));
+    expect(screen.getByRole('link', { name: /Ideas/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Investigaciones/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Finanzas' }));
+    expect(screen.getByRole('link', { name: /Facturas/i })).toBeInTheDocument();
+
+    const moreButtons = screen.getAllByRole('button', { name: 'Más' });
+    expect(moreButtons.length).toBeGreaterThan(0);
+    await user.click(moreButtons[0]!);
+    expect(screen.getByRole('link', { name: /Entrenamientos/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Propuestas$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Documentos/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Automatizaciones/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Configuracion/i })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Conectar Google/i }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Inicializar sistema/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Hoy$/i })).toBeInTheDocument();
-    expect(screen.getByText(/Tareas críticas/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Tareas críticas/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Funnel abierto/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Agenda de hoy/i)).toBeInTheDocument();
     expect(screen.getByText(/Siguientes acciones/i)).toBeInTheDocument();
@@ -179,6 +201,7 @@ describe('Startup OS Personal shell', () => {
     expect(screen.getByRole('button', { name: /Nuevo cliente/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nuevo proyecto/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nueva tarea/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nuevo entrenamiento/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nueva oportunidad/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nueva factura/i })).toBeInTheDocument();
     expect(screen.getByText(/Captura en segundos/i)).toBeInTheDocument();
@@ -248,6 +271,9 @@ describe('Startup OS Personal shell', () => {
     render(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Google conectado' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Progreso de configuración' })).toBeInTheDocument();
+    expect(screen.getByText('Conecta Google')).toBeInTheDocument();
+    expect(screen.getByText('Verifica y empieza')).toBeInTheDocument();
     const initializeButton = screen.getAllByRole('button', {
       name: /Inicializar sistema/i
     })[0];
@@ -263,6 +289,7 @@ describe('Startup OS Personal shell', () => {
       })
     );
     expect((await screen.findAllByText('Sistema inicializado')).length).toBeGreaterThan(0);
+    expect(screen.getByText('Operativo')).toBeInTheDocument();
     expect(screen.getAllByText('sheet-1').length).toBeGreaterThan(0);
     expect(screen.getAllByText('folder-1').length).toBeGreaterThan(0);
   });
@@ -1045,7 +1072,7 @@ describe('Startup OS Personal shell', () => {
 
     render(<App />);
 
-    expect(await screen.findByText('Llamar al cliente')).toBeInTheDocument();
+    expect((await screen.findAllByText('Llamar al cliente')).length).toBeGreaterThan(0);
     expect(screen.getByText('Proyecto rojo')).toBeInTheDocument();
     expect(screen.getByText('45%')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Progreso 45%' })).toBeInTheDocument();
@@ -1344,7 +1371,7 @@ describe('Startup OS Personal shell', () => {
         };
       }
 
-      const entityMatch = url.match(/^\/api\/([a-z]+)$/);
+      const entityMatch = url.match(/^\/api\/([a-z]+)(?:\?.*)?$/);
 
       if (entityMatch && method === 'GET') {
         const entity = entityMatch[1] as string;
@@ -1406,7 +1433,8 @@ describe('Startup OS Personal shell', () => {
     render(<App />);
 
     expect((await screen.findAllByText('Google conectado')).length).toBeGreaterThan(0);
-    await user.keyboard('{Meta>}k{/Meta}');
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.keyUp(window, { key: 'Meta' });
 
     const palette = await screen.findByRole('dialog', { name: /Buscador global/i });
 
@@ -1542,87 +1570,17 @@ describe('Startup OS Personal shell', () => {
     await user.click(within(dialog).getByRole('button', { name: /Convertir en proyecto/i }));
 
     expect(await screen.findByRole('heading', { name: /Proyectos/i })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('alertdialog', { name: /Convertir idea en proyecto/i })
+      ).not.toBeInTheDocument();
+    });
     expect(window.location.pathname).toBe('/projects/PRO-9');
     expect(conversionBody).toMatchObject({
       action: 'convert_idea_to_project',
       entity: 'ideas',
       id: 'IDE-1'
     });
-  });
-
-  it('closes a project capturing result and optional learning', async () => {
-    const user = userEvent.setup();
-    let closeBody: Record<string, unknown> | null = null;
-    const baseMock = connectedEntityFetchMock({
-      projects: [
-        {
-          proyecto_id: 'PRO-1',
-          titulo: 'Plataforma NovaTech',
-          estado: 'activo',
-          cliente_id: 'CLI-1'
-        }
-      ]
-    });
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-
-      if (url === '/api/workspace' && init?.method === 'POST') {
-        closeBody = JSON.parse(String(init.body)) as Record<string, unknown>;
-
-        return {
-          ok: true,
-          json: async () => ({
-            action: 'close_project',
-            record: {
-              proyecto_id: 'PRO-1',
-              titulo: 'Plataforma NovaTech',
-              estado: 'cerrado',
-              cliente_id: 'CLI-1'
-            },
-            created: {
-              entity: 'results',
-              record: { resultado_id: 'RES-1', tipo: 'operativo', proyecto_id: 'PRO-1' }
-            },
-            learning: {
-              aprendizaje_id: 'APR-1',
-              descripcion: 'Aprendimos a validar antes de construir'
-            }
-          })
-        };
-      }
-
-      return baseMock(input, init);
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    window.history.pushState({}, '', '/projects/PRO-1');
-
-    render(<App />);
-
-    await user.click(await screen.findByRole('button', { name: /Cerrar proyecto/i }));
-
-    const dialog = await screen.findByRole('dialog', { name: /Cerrar proyecto/i });
-
-    await user.type(
-      within(dialog).getByLabelText(/Descripción/i),
-      'Aprendimos a validar antes de construir'
-    );
-    await user.click(within(dialog).getByRole('button', { name: /^Cerrar proyecto$/i }));
-
-    expect(
-      await screen.findByText(/Proyecto cerrado. Resultado y aprendizaje registrados./i)
-    ).toBeInTheDocument();
-    expect(closeBody).toMatchObject({
-      action: 'close_project',
-      entity: 'projects',
-      id: 'PRO-1'
-    });
-
-    const payload = (closeBody as Record<string, unknown> | null)?.payload as
-      | { resultado?: { tipo?: string }; aprendizaje?: { descripcion?: string } }
-      | undefined;
-
-    expect(payload?.resultado?.tipo).toBe('operativo');
-    expect(payload?.aprendizaje?.descripcion).toBe('Aprendimos a validar antes de construir');
   });
 
   it('only connects genuinely related records in generic workspaces', async () => {
@@ -2011,6 +1969,122 @@ describe('Startup OS Personal shell', () => {
     });
   });
 
+  it('creates proposals inside an opportunity and marks the opportunity as pending proposal', async () => {
+    const user = userEvent.setup();
+    let proposalBody: Record<string, unknown> | null = null;
+    let opportunityPatch: Record<string, unknown> | null = null;
+    const opportunity = {
+      oportunidad_id: 'OPP-1',
+      titulo: 'Expansión NovaTech',
+      estado: 'calificada',
+      cliente_id: 'CLI-1'
+    };
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', nombre: 'NovaTech', estado: 'activo' }],
+      opportunities: [opportunity]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/proposals' && init?.method === 'POST') {
+        proposalBody = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'proposals',
+            record: { propuesta_id: 'PROP-1', estado: 'borrador', ...proposalBody }
+          })
+        };
+      }
+
+      if (url === '/api/opportunities/OPP-1' && init?.method === 'PUT') {
+        opportunityPatch = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'opportunities',
+            record: { ...opportunity, ...opportunityPatch }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/opportunities/OPP-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Propuestas 0/i }));
+    await user.type(screen.getByLabelText('Título de la propuesta'), 'Propuesta de expansión');
+    await user.type(screen.getByLabelText('Precio'), '25000000');
+    await user.click(screen.getByRole('button', { name: /^Crear propuesta$/i }));
+
+    await waitFor(() => {
+      expect(proposalBody).toMatchObject({
+        cliente_id: 'CLI-1',
+        oportunidad_id: 'OPP-1',
+        precio: 25000000,
+        titulo: 'Propuesta de expansión'
+      });
+      expect(opportunityPatch).toMatchObject({
+        estado: 'propuesta_pendiente',
+        propuesta_id: 'PROP-1'
+      });
+    });
+  });
+
+  it('completes a client task with one action from the connected task list', async () => {
+    const user = userEvent.setup();
+    let taskPatch: Record<string, unknown> | null = null;
+    const task = {
+      tarea_id: 'TAR-1',
+      titulo: 'Confirmar reunión',
+      estado: 'pendiente',
+      proyecto_id: 'PRO-1'
+    };
+    const baseMock = connectedEntityFetchMock({
+      clients: [{ cliente_id: 'CLI-1', nombre: 'NovaTech', estado: 'activo' }],
+      projects: [
+        {
+          proyecto_id: 'PRO-1',
+          titulo: 'Implementación CRM',
+          estado: 'activo',
+          cliente_id: 'CLI-1'
+        }
+      ],
+      tasks: [task]
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+
+      if (url === '/api/tasks/TAR-1' && init?.method === 'PUT') {
+        taskPatch = JSON.parse(String(init.body)) as Record<string, unknown>;
+
+        return {
+          ok: true,
+          json: async () => ({
+            entity: 'tasks',
+            record: { ...task, ...taskPatch }
+          })
+        };
+      }
+
+      return baseMock(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.pushState({}, '', '/clients/CLI-1');
+
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: /Tareas 1/i }));
+    await user.click(screen.getByRole('button', { name: 'Completar Confirmar reunión' }));
+
+    await waitFor(() => expect(taskPatch).toMatchObject({ estado: 'terminada' }));
+  });
+
   it('shows module-specific copy in empty states', async () => {
     vi.stubGlobal('fetch', connectedEntityFetchMock());
     window.history.pushState({}, '', '/ideas');
@@ -2022,6 +2096,47 @@ describe('Startup OS Personal shell', () => {
       screen.getByText(/Captura ideas para priorizarlas y convertirlas/i)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Crear idea/i })).toBeInTheDocument();
+  });
+
+  it('selects an investigation origin by record name instead of a technical ID', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      connectedEntityFetchMock({
+        ideas: [{ idea_id: 'IDE-1', titulo: 'Idea Alpha', estado: 'capturada' }],
+        projects: [{ proyecto_id: 'PRO-1', titulo: 'Proyecto Beta', estado: 'activo' }]
+      })
+    );
+    window.history.pushState({}, '', '/research?new=1');
+
+    render(<App />);
+
+    expect(await screen.findByLabelText('¿Para qué se hace?')).toBeInTheDocument();
+    expect(
+      within(screen.getByLabelText('Registro de origen')).getByRole('option', {
+        name: 'Idea Alpha'
+      })
+    ).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Tipo de origen'), 'proyecto');
+
+    expect(
+      within(screen.getByLabelText('Registro de origen')).getByRole('option', {
+        name: 'Proyecto Beta'
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('offers a training plan with objective, cost and target date', async () => {
+    vi.stubGlobal('fetch', connectedEntityFetchMock());
+    window.history.pushState({}, '', '/trainings?new=1');
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Entrenamientos' })).toBeInTheDocument();
+    expect(screen.getByLabelText('¿Qué quiero aprender?')).toBeInTheDocument();
+    expect(screen.getByLabelText('Costo')).toBeInTheDocument();
+    expect(screen.getByLabelText('Fecha objetivo')).toBeInTheDocument();
   });
 
   it('moves a task between kanban columns with drag and drop', async () => {

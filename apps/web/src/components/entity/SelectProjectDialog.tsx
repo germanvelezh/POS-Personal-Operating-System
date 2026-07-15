@@ -1,7 +1,8 @@
 import { X } from 'lucide-react';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 import { buildRelationOptions } from '../../entities/configs';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { fetchEntityRecords } from '../../services/entities';
 
 type SelectProjectDialogProps = {
@@ -24,6 +25,8 @@ export function SelectProjectDialog({
   const [options, setOptions] = useState<Array<{ label: string; value: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState('');
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocus(open, dialogRef, onCancel);
 
   useEffect(() => {
     if (!open) {
@@ -71,7 +74,7 @@ export function SelectProjectDialog({
 
   return (
     <div className="modal-backdrop" role="presentation">
-      <section aria-label={title} aria-modal="true" className="confirm-dialog" role="dialog">
+      <section aria-label={title} aria-modal="true" className="confirm-dialog" ref={dialogRef} role="dialog" tabIndex={-1}>
         <div className="modal-header">
           <div>
             <h2>{title}</h2>

@@ -21,8 +21,7 @@ export function EntityDetailCard({
   onWorkspaceAction,
   record,
   saving,
-  workspaceAction,
-  workspaceMessage
+  workspaceAction
 }: {
   config: EntityPageConfig;
   currentSelectedId: string | null;
@@ -34,7 +33,6 @@ export function EntityDetailCard({
   record: EntityRecord;
   saving: boolean;
   workspaceAction: WorkspaceAction | null;
-  workspaceMessage: string | null;
 }) {
   return (
     <div className="entity-detail">
@@ -110,11 +108,6 @@ export function EntityDetailCard({
         })}
       </div>
 
-      {workspaceMessage ? (
-        <div className="entity-success" role="status">
-          {workspaceMessage}
-        </div>
-      ) : null}
 
       {config.canArchive !== false ? (
         <button className="danger-link" disabled={saving} onClick={onDelete} type="button">

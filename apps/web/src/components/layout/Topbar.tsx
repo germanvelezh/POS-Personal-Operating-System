@@ -1,4 +1,4 @@
-import { Command, DatabaseZap, Play, Plus, Search } from 'lucide-react';
+import { Command, DatabaseZap, Menu, Play, Plus, Search } from 'lucide-react';
 
 import type { GoogleAuthStatus } from '../../services/googleAuth';
 
@@ -7,6 +7,7 @@ type TopbarProps = {
   googleStatusLoading: boolean;
   onInitializeSystem: () => Promise<void>;
   onOpenSearch: () => void;
+  onOpenMenu: () => void;
   onQuickCreate: () => void;
   setupPending: boolean;
 };
@@ -48,6 +49,7 @@ export function Topbar({
   googleStatusLoading,
   onInitializeSystem,
   onOpenSearch,
+  onOpenMenu,
   onQuickCreate,
   setupPending
 }: TopbarProps) {
@@ -57,6 +59,14 @@ export function Topbar({
 
   return (
     <header className="topbar">
+      <button
+        aria-label="Abrir menú"
+        className="mobile-menu-button icon-button"
+        onClick={onOpenMenu}
+        type="button"
+      >
+        <Menu aria-hidden="true" size={20} />
+      </button>
       <button
         aria-label="Abrir buscador global"
         className="global-search"

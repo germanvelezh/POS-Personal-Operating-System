@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
+
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -23,29 +25,8 @@ export function ConfirmDialog({
   onCancel,
   onConfirm
 }: ConfirmDialogProps) {
-  const confirmRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      confirmRef.current?.focus();
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    function handleKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onCancel();
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onCancel]);
+  const dialogRef = useRef<HTMLElement>(null);
+  useDialogFocus(open, dialogRef, onCancel);
 
   if (!open) {
     return null;
@@ -57,7 +38,9 @@ export function ConfirmDialog({
         aria-label={title}
         aria-modal="true"
         className="confirm-dialog"
+        ref={dialogRef}
         role="alertdialog"
+        tabIndex={-1}
       >
         <h2>{title}</h2>
         <p>{description}</p>
@@ -69,7 +52,6 @@ export function ConfirmDialog({
             className={tone === 'danger' ? 'button button-danger' : 'button button-primary'}
             disabled={pending}
             onClick={onConfirm}
-            ref={confirmRef}
             type="button"
           >
             {pending ? pendingLabel : confirmLabel}

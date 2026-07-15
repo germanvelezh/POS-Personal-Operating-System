@@ -4,8 +4,9 @@ import { FormEvent, useState } from 'react';
 export type InlineField = {
   label: string;
   name: string;
+  options?: Array<{ label: string; value: string }>;
   required?: boolean;
-  type: 'date' | 'number' | 'text';
+  type: 'date' | 'number' | 'select' | 'text';
 };
 
 type InlineCreateFormProps = {
@@ -41,14 +42,29 @@ export function InlineCreateForm({ fields, pending, submitLabel, onSubmit }: Inl
         {fields.map((field) => (
           <label key={field.name}>
             <span>{field.label}</span>
-            <input
-              onChange={(event) =>
-                setValues((current) => ({ ...current, [field.name]: event.target.value }))
-              }
-              required={field.required}
-              type={field.type}
-              value={values[field.name] ?? ''}
-            />
+            {field.type === 'select' ? (
+              <select
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, [field.name]: event.target.value }))
+                }
+                required={field.required}
+                value={values[field.name] ?? ''}
+              >
+                <option value="">Seleccionar</option>
+                {(field.options ?? []).map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, [field.name]: event.target.value }))
+                }
+                required={field.required}
+                type={field.type}
+                value={values[field.name] ?? ''}
+              />
+            )}
           </label>
         ))}
         <button className="button button-secondary" disabled={pending} type="submit">

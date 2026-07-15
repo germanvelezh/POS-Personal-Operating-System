@@ -170,6 +170,12 @@ function projectConnectionGroups(record: EntityRecord, relatedRecords: RelatedRe
   const invoices = (relatedRecords.invoices ?? []).filter((invoice) =>
     sameId(invoice, 'proyecto_id', projectId)
   );
+  const research = (relatedRecords.research ?? []).filter(
+    (item) => sameId(item, 'tipo_origen', 'proyecto') && sameId(item, 'origen_id', projectId)
+  );
+  const validations = (relatedRecords.validations ?? []).filter(
+    (item) => sameId(item, 'tipo_origen', 'proyecto') && sameId(item, 'origen_id', projectId)
+  );
 
   return [
     getConnectionGroup(
@@ -189,6 +195,18 @@ function projectConnectionGroups(record: EntityRecord, relatedRecords: RelatedRe
       needs,
       'Necesidades y dolores detectados durante el proyecto.',
       'Este proyecto todavía no tiene necesidades registradas.'
+    ),
+    getConnectionGroup(
+      'research',
+      research,
+      'Investigaciones para mejorar o decidir sobre el proyecto.',
+      'Este proyecto todavía no tiene investigaciones.'
+    ),
+    getConnectionGroup(
+      'validations',
+      validations,
+      'Hipótesis y pruebas vinculadas al proyecto.',
+      'Este proyecto todavía no tiene validaciones.'
     ),
     getConnectionGroup(
       'clients',

@@ -23,7 +23,8 @@ const crudRoutes = {
   '/invoices': 'invoices',
   '/payments': 'payments',
   '/results': 'results',
-  '/learnings': 'learnings'
+  '/learnings': 'learnings',
+  '/trainings': 'trainings'
 } as const;
 
 export function App() {

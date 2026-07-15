@@ -214,12 +214,16 @@ export const researchSchema = z.object({
   estado: z.enum(['pendiente', 'en_curso', 'completa', 'requiere_validacion', 'archivada']),
   doc_id: optionalText,
   doc_url: optionalText,
+  proposito: z
+    .enum(['explorar', 'validar', 'mejorar', 'comparar', 'decidir', 'resolver_problema'])
+    .optional()
+    .or(z.literal('')),
   ...timestampFields
 });
 
 export const validationSchema = z.object({
   validacion_id: requiredText,
-  tipo_origen: z.enum(['idea', 'investigacion', 'oportunidad']),
+  tipo_origen: z.enum(['idea', 'investigacion', 'oportunidad', 'proyecto']),
   origen_id: requiredText,
   hipotesis: requiredText,
   metodo: z.enum([
@@ -368,6 +372,21 @@ export const taskSchema = z.object({
   ...timestampFields
 });
 
+export const actionSchema = z.object({
+  accion_id: requiredText,
+  titulo: requiredText,
+  entidad_tipo: requiredText,
+  entidad_id: requiredText,
+  estado: z.enum(['pendiente', 'completada', 'cancelada']),
+  prioridad: z.enum(['baja', 'media', 'alta', 'critica']),
+  fecha: optionalText,
+  hora: optionalText,
+  recordatorio: optionalText,
+  recurrencia: z.enum(['ninguna', 'diaria', 'semanal', 'mensual', 'anual']),
+  notas: optionalText,
+  ...timestampFields
+});
+
 export const invoiceSchema = z.object({
   factura_id: requiredText,
   cliente_id: requiredText,
@@ -429,6 +448,29 @@ export const learningSchema = z.object({
   fecha: timestampText
 });
 
+export const trainingSchema = z.object({
+  entrenamiento_id: requiredText,
+  titulo: requiredText,
+  objetivo: optionalText,
+  resultado_esperado: optionalText,
+  proveedor: optionalText,
+  tipo: z.enum(['curso', 'taller', 'certificacion', 'libro', 'mentoria', 'evento', 'otro']),
+  estado: z.enum(['por_evaluar', 'planeado', 'en_curso', 'completado', 'descartado']),
+  prioridad: z.enum(['baja', 'media', 'alta']),
+  costo: optionalNumber,
+  moneda: monedaSchema.optional().or(z.literal('')),
+  fecha_objetivo: optionalText,
+  url: optionalText,
+  notas: optionalText,
+  proyecto_id: optionalText,
+  objetivo_relacionado: optionalText,
+  duracion_horas: optionalNumber,
+  beneficio_esperado: optionalText,
+  aplicacion: optionalText,
+  accion_seguimiento: optionalText,
+  ...timestampFields
+});
+
 export const documentSchema = z.object({
   documento_id: requiredText,
   titulo: requiredText,
@@ -484,6 +526,7 @@ export const activityLogSchema = z.object({
 });
 
 export const entitySchemas = {
+  actions: actionSchema,
   activityLog: activityLogSchema,
   clients: clientSchema,
   configuration: configurationSchema,
@@ -503,6 +546,7 @@ export const entitySchemas = {
   research: researchSchema,
   results: resultSchema,
   tasks: taskSchema,
+  trainings: trainingSchema,
   validations: validationSchema
 };
 
@@ -520,6 +564,13 @@ export type EntityConfig<TKey extends EntityKey = EntityKey> = {
 };
 
 export const entityConfigs = {
+  actions: {
+    deletedStates: ['cancelada'],
+    deletePatch: { estado: 'cancelada' },
+    idField: 'accion_id',
+    idPrefix: 'ACC',
+    sheetName: 'Acciones'
+  },
   clients: {
     deletedStates: ['inactivo'],
     deletePatch: { estado: 'inactivo' },
@@ -621,6 +672,13 @@ export const entityConfigs = {
     idField: 'aprendizaje_id',
     idPrefix: 'APR',
     sheetName: 'Aprendizajes'
+  },
+  trainings: {
+    deletedStates: ['descartado'],
+    deletePatch: { estado: 'descartado' },
+    idField: 'entrenamiento_id',
+    idPrefix: 'ENT',
+    sheetName: 'Entrenamientos'
   },
   documents: {
     idField: 'documento_id',

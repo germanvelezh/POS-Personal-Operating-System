@@ -38,6 +38,7 @@ class MemorySheetsGateway implements SheetsTableGateway {
 describe('entity configs and schemas', () => {
   it('registers all canonical Google Sheets as entity repositories', () => {
     expect(Object.keys(entityConfigs)).toEqual([
+      'actions',
       'clients',
       'contacts',
       'ideas',
@@ -54,6 +55,7 @@ describe('entity configs and schemas', () => {
       'payments',
       'results',
       'learnings',
+      'trainings',
       'documents',
       'relations',
       'configuration',

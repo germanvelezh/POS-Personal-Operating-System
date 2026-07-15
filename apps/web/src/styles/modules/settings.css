@@ -11,7 +11,92 @@
 
 .settings-connection {
   align-self: start;
-  grid-row: span 2;
+}
+
+.settings-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-step {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 96px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 12px;
+  box-shadow: var(--shadow-soft);
+}
+
+.settings-step > span {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.settings-step strong,
+.settings-step small {
+  display: block;
+}
+
+.settings-step strong {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.settings-step small {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.settings-step > :last-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.settings-step-current {
+  border-color: rgba(10, 102, 216, 0.3);
+  background: linear-gradient(180deg, #ffffff 0%, var(--blue-soft) 100%);
+}
+
+.settings-step-current > span {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.settings-step-complete > span {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.settings-advanced {
+  margin-top: 14px;
+}
+
+.settings-advanced > summary {
+  cursor: pointer;
+  color: var(--text-soft);
+  font-size: 0.86rem;
+  font-weight: 760;
+}
+
+.settings-advanced[open] > summary {
+  margin-bottom: 16px;
 }
 
 .connection-hero {
@@ -194,4 +279,3 @@
   font-size: 0.88rem;
   line-height: 1.5;
 }
-

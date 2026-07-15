@@ -16,6 +16,7 @@ export type EntityRepositories = {
 };
 
 const entityKeys = [
+  'actions',
   'clients',
   'contacts',
   'ideas',
@@ -32,6 +33,7 @@ const entityKeys = [
   'payments',
   'results',
   'learnings',
+  'trainings',
   'documents',
   'relations',
   'configuration',

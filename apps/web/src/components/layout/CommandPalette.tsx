@@ -2,6 +2,7 @@ import { ArrowRight, CornerDownLeft, Plus, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 import {
   fetchEntityRecords,
   type EntityKey,
@@ -17,19 +18,19 @@ const paletteEntities: EntityKey[] = [
   'research',
   'validations',
   'opportunities',
-  'proposals',
   'contracts',
   'projects',
   'tasks',
   'invoices',
   'payments',
   'results',
-  'learnings'
+  'learnings',
+  'trainings'
 ];
 
 type PaletteCommand = {
   key: string;
-  group: 'Acciones' | 'Registros';
+  group: 'Acciones' | 'Registros' | 'Recientes';
   label: string;
   hint: string;
   to: string;
@@ -51,11 +52,16 @@ function normalize(value: string) {
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [searching, setSearching] = useState(false);
+  const [recentCommands, setRecentCommands] = useState<PaletteCommand[]>([]);
   const [recordsByEntity, setRecordsByEntity] = useState<
     Partial<Record<EntityKey, EntityRecord[]>>
   >({});
+
+  useDialogFocus(open, dialogRef, onClose);
 
   useEffect(() => {
     if (!open) {
@@ -64,28 +70,47 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
     setQuery('');
     setActiveIndex(0);
-    inputRef.current?.focus();
+    setRecordsByEntity({});
+    try {
+      const stored = JSON.parse(localStorage.getItem('startup-os-recent-commands') ?? '[]');
+      setRecentCommands(Array.isArray(stored) ? stored.slice(0, 5) : []);
+    } catch {
+      setRecentCommands([]);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const search = query.trim();
+    if (!open || search.length < 2) {
+      setSearching(false);
+      setRecordsByEntity({});
+      return;
+    }
 
     let cancelled = false;
-
-    void Promise.all(
-      paletteEntities.map(async (entity) => {
-        try {
-          return [entity, await fetchEntityRecords(entity)] as const;
-        } catch {
-          return [entity, []] as const;
+    setSearching(true);
+    const timeout = window.setTimeout(() => {
+      void Promise.all(
+        paletteEntities.map(async (entity) => {
+          try {
+            return [entity, await fetchEntityRecords(entity, { search })] as const;
+          } catch {
+            return [entity, []] as const;
+          }
+        })
+      ).then((entries) => {
+        if (!cancelled) {
+          setRecordsByEntity(Object.fromEntries(entries));
+          setSearching(false);
         }
-      })
-    ).then((entries) => {
-      if (!cancelled) {
-        setRecordsByEntity(Object.fromEntries(entries));
-      }
-    });
+      });
+    }, 250);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
     };
-  }, [open]);
+  }, [open, query]);
 
   const commands = useMemo(() => {
     const needle = normalize(query.trim());
@@ -137,8 +162,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       }
     }
 
-    return [...(needle ? records.slice(0, 8) : []), ...actions.slice(0, needle ? 6 : 12)];
-  }, [query, recordsByEntity]);
+    const recent = needle
+      ? []
+      : recentCommands.map((command) => ({ ...command, group: 'Recientes' as const }));
+
+    return [...recent, ...(needle ? records.slice(0, 8) : []), ...actions.slice(0, needle ? 6 : 12)];
+  }, [query, recentCommands, recordsByEntity]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -153,16 +182,16 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       return;
     }
 
+    if (command.icon === 'record') {
+      const recent = [command, ...recentCommands.filter((item) => item.to !== command.to)].slice(0, 5);
+      setRecentCommands(recent);
+      localStorage.setItem('startup-os-recent-commands', JSON.stringify(recent));
+    }
     onClose();
     navigate(command.to);
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      onClose();
-      return;
-    }
-
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActiveIndex((index) => Math.min(index + 1, commands.length - 1));
@@ -190,7 +219,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         aria-modal="true"
         className="command-palette"
         onKeyDown={handleKeyDown}
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
       >
         <label className="command-palette-input">
           <Search aria-hidden="true" size={16} />
@@ -205,8 +236,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         </label>
 
         <div className="command-palette-results" role="listbox">
+          {searching ? <p className="command-palette-empty" role="status">Buscando…</p> : null}
           {commands.length === 0 ? (
-            <p className="command-palette-empty">Sin resultados para “{query}”.</p>
+            <p className="command-palette-empty">
+              {query.trim().length < 2
+                ? 'Escribe al menos dos caracteres para buscar registros.'
+                : `Sin resultados para “${query}”.`}
+            </p>
           ) : (
             commands.map((command, index) => {
               const showGroup = command.group !== lastGroup;

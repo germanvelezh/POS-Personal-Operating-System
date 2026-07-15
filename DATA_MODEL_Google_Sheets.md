@@ -22,10 +22,11 @@ Google Sheets será la base de datos canónica. Cada hoja representa una entidad
 14. Pagos
 15. Resultados
 16. Aprendizajes
-17. Documentos
-18. Relaciones
-19. Configuracion
-20. Log_Actividad
+17. Entrenamientos
+18. Documentos
+19. Relaciones
+20. Configuracion
+21. Log_Actividad
 
 ## 3. Clientes
 
@@ -138,6 +139,7 @@ Google Sheets será la base de datos canónica. Cada hoja representa una entidad
 | doc_url | string | no |  |
 | fecha_creacion | date | sí |  |
 | fecha_actualizacion | date | sí |  |
+| proposito | enum | no | explorar, validar, mejorar, comparar, decidir, resolver_problema |
 
 ## 8. Validaciones
 
@@ -357,7 +359,27 @@ Google Sheets será la base de datos canónica. Cada hoja representa una entidad
 | idea_id_generada | string | no |  |
 | fecha | date | sí |  |
 
-## 19. Documentos
+## 19. Entrenamientos
+
+| Columna | Tipo | Requerido | Notas |
+|---|---|---:|---|
+| entrenamiento_id | string | sí | ENT-YYYYMMDD-XXXX |
+| titulo | string | sí | Curso, taller, certificación u otra formación |
+| objetivo | text | no | Qué se quiere aprender |
+| resultado_esperado | text | no | Cambio o capacidad que se espera lograr |
+| proveedor | string | no | Persona o institución |
+| tipo | enum | sí | curso, taller, certificacion, libro, mentoria, evento, otro |
+| estado | enum | sí | por_evaluar, planeado, en_curso, completado, descartado |
+| prioridad | enum | sí | baja, media, alta |
+| costo | number | no |  |
+| moneda | enum | no | COP, USD, EUR, otro |
+| fecha_objetivo | date | no |  |
+| url | string | no | Enlace del entrenamiento |
+| notas | text | no |  |
+| fecha_creacion | date | sí |  |
+| fecha_actualizacion | date | sí |  |
+
+## 20. Documentos
 
 | Columna | Tipo | Requerido | Notas |
 |---|---|---:|---|
@@ -371,7 +393,7 @@ Google Sheets será la base de datos canónica. Cada hoja representa una entidad
 | drive_folder_id | string | no |  |
 | fecha_creacion | date | sí |  |
 
-## 20. Relaciones
+## 21. Relaciones
 
 | Columna | Tipo | Requerido | Notas |
 |---|---|---:|---|
@@ -384,7 +406,7 @@ Google Sheets será la base de datos canónica. Cada hoja representa una entidad
 | notas | text | no |  |
 | fecha_creacion | date | sí |  |
 
-## 21. Configuracion
+## 22. Configuracion
 
 | Columna | Tipo | Requerido | Notas |
 |---|---|---:|---|
@@ -404,7 +426,7 @@ Claves iniciales:
 - TEMPLATE_INVOICE_ID
 - TEMPLATE_WEEKLY_REPORT_ID
 
-## 22. Log_Actividad
+## 23. Log_Actividad
 
 | Columna | Tipo | Requerido | Notas |
 |---|---|---:|---|
@@ -417,4 +439,3 @@ Claves iniciales:
 | descripcion | text | no |  |
 | resultado | enum | no | success, error |
 | error | text | no |  |
-

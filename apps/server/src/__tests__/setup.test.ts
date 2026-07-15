@@ -53,7 +53,7 @@ function createFakeAdapter(overrides: Partial<StartupOsSetupAdapter> = {}) {
 }
 
 describe('Startup OS setup model', () => {
-  it('defines the 20 canonical Google Sheets with required MVP headers', () => {
+  it('defines the canonical Google Sheets with required MVP headers', () => {
     expect(SHEET_DEFINITIONS.map((definition) => definition.name)).toEqual([
       'Clientes',
       'Contactos',
@@ -67,10 +67,12 @@ describe('Startup OS setup model', () => {
       'Proyectos',
       'Hitos',
       'Tareas',
+      'Acciones',
       'Facturas',
       'Pagos',
       'Resultados',
       'Aprendizajes',
+      'Entrenamientos',
       'Documentos',
       'Relaciones',
       'Configuracion',

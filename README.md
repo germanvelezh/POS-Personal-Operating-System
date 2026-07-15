@@ -127,10 +127,10 @@ npm run deploy:preview
 
 MVP del PRD operativo de punta a punta:
 
-- 16 modulos con CRUD en la UI (clientes, contactos, ideas, necesidades,
+- 17 modulos con CRUD en la UI (clientes, contactos, ideas, necesidades,
   investigaciones, validaciones, oportunidades, propuestas, contratos,
-  proyectos, tareas, facturas, pagos, resultados, aprendizajes; hitos vive
-  dentro del workspace de proyecto) sobre las 20 hojas canonicas de Sheets.
+  proyectos, tareas, facturas, pagos, resultados, aprendizajes y entrenamientos;
+  hitos vive dentro del workspace de proyecto) sobre las 21 hojas canonicas de Sheets.
 - Ficha 360 por registro con secciones conectadas, creacion inline de hitos
   y pagos, y documentos vinculados.
 - Motor de conversiones con trazabilidad (idea a proyecto u oportunidad,

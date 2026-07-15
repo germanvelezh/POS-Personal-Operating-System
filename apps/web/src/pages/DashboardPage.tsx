@@ -13,11 +13,13 @@ import {
   TriangleAlert
 } from 'lucide-react';
 import { CSSProperties, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 
 import { runWorkspaceAction } from '../services/workspace';
+import type { AppOutletContext } from '../components/layout/AppLayout';
 
 import { Badge, type BadgeTone } from '../components/ui/Badge';
+import { OperatingFocus } from '../components/dashboard/OperatingFocus';
 import { MetricCard } from '../components/ui/MetricCard';
 import {
   emptyDashboard,
@@ -99,6 +101,7 @@ function EmptyRows({ label }: { label: string }) {
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { googleStatus, googleStatusLoading } = useOutletContext<AppOutletContext>();
   const [dashboard, setDashboard] = useState<DashboardPayload>(emptyDashboard);
   const [reportPending, setReportPending] = useState(false);
   const [reportUrl, setReportUrl] = useState<string | null>(null);
@@ -106,6 +109,18 @@ export function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (googleStatusLoading) {
+      setLoading(true);
+      return;
+    }
+
+    if (!googleStatus.connected) {
+      setDashboard(emptyDashboard);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
 
     async function loadDashboard() {
@@ -135,7 +150,16 @@ export function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [googleStatus.connected, googleStatusLoading]);
+
+  const dataState = googleStatusLoading || loading
+    ? 'loading'
+    : !googleStatus.connected
+      ? 'disconnected'
+      : error
+        ? 'error'
+        : 'ready';
+  const dataReady = dataState === 'ready';
 
   const metrics = useMemo(
     () => [
@@ -244,8 +268,12 @@ export function DashboardPage() {
           <p>{generatedLabel(dashboard.generatedAt)}</p>
         </div>
         <div className="hero-actions">
-          {loading ? (
+          {dataState === 'loading' ? (
             <Badge dot tone="info">Cargando Google Sheets</Badge>
+          ) : dataState === 'disconnected' ? (
+            <Badge dot tone="warning">Google sin conectar</Badge>
+          ) : dataState === 'error' ? (
+            <Badge dot tone="danger">Datos no disponibles</Badge>
           ) : (
             <>
               <Badge dot tone={dashboard.metrics.criticalTasks > 0 ? 'danger' : 'success'}>
@@ -285,23 +313,35 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {error ? (
+      {dataState === 'disconnected' ? (
+        <div className="dashboard-data-state" role="status">
+          <div>
+            <strong>Conecta Google para ver información real</strong>
+            <span>No mostramos ceros porque todavía no sabemos si existen datos.</span>
+          </div>
+          <button className="button button-primary" onClick={() => navigate('/settings')} type="button">
+            Configurar conexión
+          </button>
+        </div>
+      ) : error ? (
         <div className="settings-alert" role="alert">
           <AlertTriangle aria-hidden="true" size={16} />
           {error}
         </div>
       ) : null}
 
+      <OperatingFocus dashboard={dashboard} ready={dataReady} />
+
       <div className="metric-grid executive-metrics">
         {metrics.map((metric) => (
           <MetricCard
-            detail={error ? 'Sin datos' : metric.detail}
+            detail={!dataReady ? 'Datos no disponibles' : metric.detail}
             icon={metric.icon}
             key={metric.label}
             label={metric.label}
-            tone={error ? 'neutral' : metric.tone}
-            trend={error ? 'flat' : metric.trend}
-            value={error ? '—' : metric.value}
+            tone={!dataReady ? 'neutral' : metric.tone}
+            trend={!dataReady ? 'flat' : metric.trend}
+            value={!dataReady ? '—' : metric.value}
           />
         ))}
       </div>

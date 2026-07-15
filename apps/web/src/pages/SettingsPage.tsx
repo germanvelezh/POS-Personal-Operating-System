@@ -161,26 +161,51 @@ export function SettingsPage() {
           </span>
           <div>
             <h1>Configuración</h1>
-            <p>Conexión Google, setup del sistema y diagnóstico técnico para Vercel.</p>
+            <p>Activa el sistema en tres pasos. Los detalles técnicos quedan disponibles cuando los necesites.</p>
           </div>
         </div>
         <div className="module-actions">
           <Badge dot tone={googleBadgeTone}>{googleBadgeLabel}</Badge>
-          <a className="button button-secondary" href="/auth/google">
-            <CloudOff aria-hidden="true" size={15} />
-            {googleConnected ? 'Reconectar Google' : 'Conectar Google'}
-          </a>
-          <button
-            className="button button-primary"
-            disabled={!googleConnected || setupPending}
-            onClick={handleInitialize}
-            type="button"
-          >
-            <Play aria-hidden="true" size={14} />
-            {setupPending ? 'Inicializando' : 'Inicializar sistema'}
-          </button>
         </div>
       </div>
+
+      <ol aria-label="Progreso de configuración" className="settings-stepper">
+        <li className={googleConnected ? 'settings-step settings-step-complete' : 'settings-step settings-step-current'}>
+          <span>1</span>
+          <div>
+            <strong>Conecta Google</strong>
+            <small>Autoriza Sheets, Drive y Docs con la cuenta permitida.</small>
+          </div>
+          {googleConnected ? (
+            <Badge tone="success">Listo</Badge>
+          ) : (
+            <a className="button button-primary" href="/auth/google">Conectar Google</a>
+          )}
+        </li>
+        <li className={setupComplete ? 'settings-step settings-step-complete' : googleConnected ? 'settings-step settings-step-current' : 'settings-step'}>
+          <span>2</span>
+          <div>
+            <strong>Inicializa el sistema</strong>
+            <small>Crea o valida hojas, encabezados, carpetas y cliente interno.</small>
+          </div>
+          {setupComplete ? (
+            <Badge tone="success">Listo</Badge>
+          ) : (
+            <button className="button button-primary" disabled={!googleConnected || setupPending} onClick={handleInitialize} type="button">
+              <Play aria-hidden="true" size={14} />
+              {setupPending ? 'Inicializando' : 'Inicializar sistema'}
+            </button>
+          )}
+        </li>
+        <li className={setupComplete ? 'settings-step settings-step-current' : 'settings-step'}>
+          <span>3</span>
+          <div>
+            <strong>Verifica y empieza</strong>
+            <small>Confirma los recursos creados y comienza desde Hoy.</small>
+          </div>
+          <Badge tone={setupComplete ? 'success' : 'neutral'}>{setupComplete ? 'Operativo' : 'Pendiente'}</Badge>
+        </li>
+      </ol>
 
       <div className="settings-grid">
         <article className="panel settings-connection">
@@ -196,9 +221,9 @@ export function SettingsPage() {
             </div>
           </div>
           <div className="settings-actions">
-            <a className="button button-primary" href="/auth/google">
-              {googleConnected ? 'Renovar permisos' : 'Conectar Google'}
-            </a>
+            {googleConnected ? (
+              <a className="button button-secondary" href="/auth/google">Renovar permisos</a>
+            ) : null}
             {googleConnected ? (
               <button
                 className="button button-secondary"
@@ -288,24 +313,26 @@ export function SettingsPage() {
           ) : null}
         </article>
 
-        <article className="panel">
-          <div className="panel-header">
-            <div>
-              <h2>Diagnóstico técnico</h2>
-              <p>Lectura rápida del estado del MVP.</p>
-            </div>
-            <CheckCircle2 aria-hidden="true" size={18} />
-          </div>
-          <div className="settings-list">
-            {diagnosticsRows.map(([label, value]) => (
-              <div className="settings-row" key={label}>
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </div>
-            ))}
-          </div>
-        </article>
       </div>
+
+      <details className="panel settings-advanced">
+        <summary>Diagnóstico avanzado</summary>
+        <div className="panel-header">
+          <div>
+            <h2>Estado técnico</h2>
+            <p>Datos de soporte para revisar despliegue, OAuth y recursos de Google.</p>
+          </div>
+          <CheckCircle2 aria-hidden="true" size={18} />
+        </div>
+        <div className="settings-list">
+          {diagnosticsRows.map(([label, value]) => (
+            <div className="settings-row" key={label}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+            </div>
+          ))}
+        </div>
+      </details>
     </section>
   );
 }

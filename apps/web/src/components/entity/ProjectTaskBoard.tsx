@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react';
-import { ArrowUpRight, SquareKanban } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, SquareKanban } from 'lucide-react';
 
 import { entityRecordId, getStatusTone, humanize, recordTitle } from '../../entities/meta';
 import type { EntityKey, EntityRecord } from '../../services/entities';
@@ -106,14 +106,41 @@ export function ProjectTaskBoard({
                     </div>
                     <strong>{recordTitle(task, 'tasks')}</strong>
                     {task.proxima_accion ? <p>{String(task.proxima_accion)}</p> : null}
-                    <button
-                      className="connection-open-button"
-                      onClick={() => onOpenRecord('tasks', task)}
-                      type="button"
-                    >
-                      Abrir tarea
-                      <ArrowUpRight aria-hidden="true" size={14} />
-                    </button>
+                    <div className="task-board-card-actions">
+                      <label className="task-status-select">
+                        <span className="sr-only">Estado de {String(task.titulo ?? 'tarea')}</span>
+                        <select
+                          aria-label={`Cambiar estado de ${String(task.titulo ?? 'tarea')}`}
+                          disabled={saving}
+                          onChange={(event) => onStatusChange(task, event.target.value)}
+                          value={String(task.estado ?? 'pendiente')}
+                        >
+                          {taskBoardColumns.map((option) => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
+                        </select>
+                      </label>
+                      {String(task.estado ?? '') !== 'terminada' ? (
+                        <button
+                          aria-label={`Completar ${String(task.titulo ?? 'tarea')}`}
+                          className="connection-complete-button"
+                          disabled={saving}
+                          onClick={() => onStatusChange(task, 'terminada')}
+                          type="button"
+                        >
+                          <CheckCircle2 aria-hidden="true" size={13} />
+                          Completar
+                        </button>
+                      ) : null}
+                      <button
+                        className="connection-open-button"
+                        onClick={() => onOpenRecord('tasks', task)}
+                        type="button"
+                      >
+                        Abrir
+                        <ArrowUpRight aria-hidden="true" size={14} />
+                      </button>
+                    </div>
                   </article>
                 ))
               )}

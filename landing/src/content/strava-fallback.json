@@ -1,0 +1,9 @@
+{
+  "_todo": "Static running stats shown while Strava is not connected in src/content/site-config.ts. Edit freely — values are plain strings.",
+  "stats": [
+    { "value": "45 km", "labelEs": "por semana", "labelEn": "per week" },
+    { "value": "5", "labelEs": "salidas / semana", "labelEn": "runs / week" },
+    { "value": "18 km", "labelEs": "fondo más largo", "labelEn": "longest run" },
+    { "value": "5:30 /km", "labelEs": "ritmo promedio", "labelEn": "average pace" }
+  ]
+}

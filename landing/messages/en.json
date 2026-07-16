@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "title": "Germán Vélez — AI-augmented operations for LATAM",
+    "description": "I diagnose businesses and build the solutions myself: automations, dashboards, AI agents and applications for mid-sized companies in LATAM. 20+ years leading operations, now applied to building."
+  },
+  "nav": {
+    "story": "Story",
+    "services": "Services",
+    "stack": "Stack",
+    "projects": "Projects",
+    "results": "Results",
+    "contact": "Contact",
+    "os": "My OS",
+    "osAria": "Private access to the POS",
+    "menuOpen": "Open menu",
+    "menuClose": "Close menu",
+    "home": "Back to top",
+    "language": "Change language",
+    "skip": "Skip to content"
+  },
+  "common": {
+    "whatsappAria": "Message Germán on WhatsApp"
+  },
+  "os": {
+    "metaTitle": "Private access",
+    "title": "Private access",
+    "description": "This is the gateway to the POS — Germán's personal operating system. Only his account can get through.",
+    "google": "Continue with Google",
+    "back": "Back to the site",
+    "signedInAs": "Signed in as {email}",
+    "wrongAccount": "This account doesn't have access to the POS.",
+    "signOut": "Switch account",
+    "deniedTitle": "Restricted access",
+    "deniedBody": "This space is private: only Germán gets in. If you came looking to work with him, even better — message him directly.",
+    "deniedCta": "Message him on WhatsApp",
+    "deniedWhatsapp": "Hi Germán, I saw your website and I'd like to talk.",
+    "configBody": "Google sign-in isn't configured in this environment yet. Check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+    "home": "Go to homepage"
+  },
+  "notFound": {
+    "title": "This page doesn't exist.",
+    "body": "The link is broken or the page moved. Let's get back to what matters.",
+    "cta": "Go to homepage"
+  }
+}

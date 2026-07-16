@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "title": "Germán Vélez — Operaciones aumentadas con IA para LATAM",
+    "description": "Diagnostico negocios y construyo yo mismo las soluciones: automatizaciones, dashboards, agentes de IA y aplicaciones para empresas medianas en LATAM. Más de 20 años liderando operaciones, hoy aplicados a construir."
+  },
+  "nav": {
+    "story": "Historia",
+    "services": "Servicios",
+    "stack": "Stack",
+    "projects": "Proyectos",
+    "results": "Resultados",
+    "contact": "Contacto",
+    "os": "Mi OS",
+    "osAria": "Acceso privado al POS",
+    "menuOpen": "Abrir menú",
+    "menuClose": "Cerrar menú",
+    "home": "Volver al inicio",
+    "language": "Cambiar idioma",
+    "skip": "Saltar al contenido"
+  },
+  "common": {
+    "whatsappAria": "Escribir a Germán por WhatsApp"
+  },
+  "os": {
+    "metaTitle": "Acceso privado",
+    "title": "Acceso privado",
+    "description": "Esta es la puerta de entrada al POS — el sistema operativo personal de Germán. Solo su cuenta puede pasar.",
+    "google": "Continuar con Google",
+    "back": "Volver al sitio",
+    "signedInAs": "Sesión iniciada como {email}",
+    "wrongAccount": "Esta cuenta no tiene acceso al POS.",
+    "signOut": "Cambiar de cuenta",
+    "deniedTitle": "Acceso restringido",
+    "deniedBody": "Este espacio es privado: aquí solo entra Germán. Si llegaste buscando trabajar con él, mejor aún — escríbele directamente.",
+    "deniedCta": "Escribirle por WhatsApp",
+    "deniedWhatsapp": "Hola Germán, vi tu página y quiero hablar contigo.",
+    "configBody": "El acceso con Google aún no está configurado en este entorno. Revisa GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET.",
+    "home": "Ir al inicio"
+  },
+  "notFound": {
+    "title": "Esta página no existe.",
+    "body": "El enlace está roto o la página se movió. Volvamos a lo que importa.",
+    "cta": "Ir al inicio"
+  }
+}
